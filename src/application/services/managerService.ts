@@ -24,4 +24,9 @@ export const managerService = {
     if (USE_MOCK) return mockDatabase.createAthlete(payload);
     return apiClient.post<Atleta>('/athletes', payload, { requiresAuth: true });
   },
+
+  async deleteTeam(teamId: string): Promise<void> {
+    if (USE_MOCK) return mockDatabase.deleteTeam(teamId);
+    return apiClient.delete<void>(`/teams/${teamId}`, { requiresAuth: true });
+  },
 };

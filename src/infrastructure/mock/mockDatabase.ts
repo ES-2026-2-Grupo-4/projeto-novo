@@ -293,6 +293,14 @@ export const mockDatabase = {
     return newTeam;
   },
 
+  async deleteTeam(teamId: string): Promise<void> {
+    await delay(300);
+    const store = readStore();
+    store.teams = store.teams.filter((t) => t.id !== teamId);
+    store.athletes = store.athletes.filter((a) => a.timeId !== teamId);
+    writeStore(store);
+  },
+
   async listMyAthletes(): Promise<Atleta[]> {
     await delay(250);
     const store = readStore();

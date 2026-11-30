@@ -1,18 +1,22 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
-import { useAuth } from '../../application/contexts/AuthContext';
-import { managerService } from '../../application/services/managerService';
-import type { Atleta, Time } from '../../domain/sports.types';
-import { DashboardLayout } from '../components/dashboard/DashboardLayout';
-import { StatCard } from '../components/dashboard/StatCard';
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { useAuth } from "../../application/contexts/AuthContext";
+import { managerService } from "../../application/services/managerService";
+import type { Atleta, Time } from "../../domain/sports.types";
+import { DashboardLayout } from "../components/dashboard/DashboardLayout";
+import { StatCard } from "../components/dashboard/StatCard";
+import { AthletesTable } from "../components/dashboard/AthletesTable";
+import { TeamCard } from "../components/dashboard/TeamCard";
+import { Button } from "../components/ui/Button";
+import { Modal } from "../components/ui/Modal";
 
-type ManagerTab = 'EQUIPES' | 'ATLETAS' | 'TORNEIOS' | 'AGENDA';
+type ManagerTab = "EQUIPES" | "ATLETAS" | "TORNEIOS" | "AGENDA";
 
 const MANAGER_TABS: { id: ManagerTab; label: string; badge?: string }[] = [
-  { id: 'EQUIPES', label: 'Minhas Equipes' },
-  { id: 'ATLETAS', label: 'Elenco de Atletas' },
-  { id: 'TORNEIOS', label: 'Torneios & Inscrições', badge: 'Em breve' },
-  { id: 'AGENDA', label: 'Agenda de Jogos', badge: 'Em breve' },
+  { id: "EQUIPES", label: "Minhas Equipes" },
+  { id: "ATLETAS", label: "Elenco de Atletas" },
+  { id: "TORNEIOS", label: "Torneios & Inscrições", badge: "Em breve" },
+  { id: "AGENDA", label: "Agenda de Jogos", badge: "Em breve" },
 ];
 
 export function DashboardPage() {
@@ -20,23 +24,35 @@ export function DashboardPage() {
 
   const [teams, setTeams] = useState<Time[]>([]);
   const [athletes, setAthletes] = useState<Atleta[]>([]);
-  const [activeTab, setActiveTab] = useState<ManagerTab>('EQUIPES');
+  const [activeTab, setActiveTab] = useState<ManagerTab>("EQUIPES");
   const [isLoadingData, setIsLoadingData] = useState(true);
+  const [teamToDelete, setTeamToDelete] = useState<Time | null>(null);
+  const [isDeletingTeam, setIsDeletingTeam] = useState(false);
+
+  async function handleConfirmDeleteTeam() {
+    if (!teamToDelete) return;
+    setIsDeletingTeam(true);
+    try {
+      await managerService.deleteTeam(teamToDelete.id);
+      setTeams((prev) => prev.filter((t) => t.id !== teamToDelete.id));
+      setAthletes((prev) => prev.filter((a) => a.timeId !== teamToDelete.id));
+      setTeamToDelete(null);
+    } finally {
+      setIsDeletingTeam(false);
+    }
+  }
 
   useEffect(() => {
     let isMounted = true;
 
     async function loadManagerOverview() {
-      if (user?.perfil !== 'DIRIGENTE') {
+      if (user?.perfil !== "DIRIGENTE") {
         setIsLoadingData(false);
         return;
       }
 
       try {
-        const [teamsData, athletesData] = await Promise.all([
-          managerService.listMyTeams(),
-          managerService.listMyAthletes(),
-        ]);
+        const [teamsData, athletesData] = await Promise.all([managerService.listMyTeams(), managerService.listMyAthletes()]);
         if (isMounted) {
           setTeams(teamsData);
           setAthletes(athletesData);
@@ -60,19 +76,13 @@ export function DashboardPage() {
 
   // Botões de ação da linha superior específicos do Dirigente de Times
   const managerHeaderActions =
-    user?.perfil === 'DIRIGENTE' ? (
+    user?.perfil === "DIRIGENTE" ? (
       <>
         <Link
           to="/times/novo"
           className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
         >
-          <svg
-            className="h-4 w-4 text-sky-600 dark:text-sky-400"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
+          <svg className="h-4 w-4 text-sky-600 dark:text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -86,13 +96,7 @@ export function DashboardPage() {
           to="/atletas/novo"
           className="inline-flex items-center justify-center gap-2 rounded-lg bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-sky-500 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
         >
-          <svg
-            className="h-4 w-4"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
+          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -107,13 +111,10 @@ export function DashboardPage() {
   return (
     <DashboardLayout actions={managerHeaderActions}>
       {/* Grid de Cards com Indicadores Relevantes para o Dirigente */}
-      <section
-        aria-label="Indicadores do dirigente"
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
-      >
+      <section aria-label="Indicadores do dirigente" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           label="Equipes Cadastradas"
-          value={isLoadingData ? '—' : teams.length}
+          value={isLoadingData ? "—" : teams.length}
           meta={`${activeTeamsCount} ativas`}
           accent="sky"
           icon={
@@ -129,7 +130,7 @@ export function DashboardPage() {
 
         <StatCard
           label="Atletas no Elenco"
-          value={isLoadingData ? '—' : athletes.length}
+          value={isLoadingData ? "—" : athletes.length}
           meta={`${activeAthletesCount} aptos`}
           accent="emerald"
           icon={
@@ -145,7 +146,7 @@ export function DashboardPage() {
 
         <StatCard
           label="Modalidades"
-          value={isLoadingData ? '—' : distinctModalitiesCount}
+          value={isLoadingData ? "—" : distinctModalitiesCount}
           meta="Categorias"
           accent="amber"
           icon={
@@ -195,49 +196,108 @@ export function DashboardPage() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center justify-between sm:justify-center gap-2 px-5 py-3.5 text-sm font-semibold transition-colors border-b-2 sm:border-b-2 ${
                   isActive
-                    ? 'border-sky-600 bg-white text-sky-600 dark:border-sky-400 dark:bg-slate-900 dark:text-sky-400'
-                    : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-900/40'
+                    ? "border-sky-600 bg-white text-sky-600 dark:border-sky-400 dark:bg-slate-900 dark:text-sky-400"
+                    : "border-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-900/40"
                 }`}
               >
                 <span>{tab.label}</span>
-                {tab.id === 'EQUIPES' && (
+                {tab.id === "EQUIPES" && (
                   <span className="rounded-full bg-slate-200/80 px-2 py-0.5 mono-meta text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                     {teams.length}
                   </span>
                 )}
-                {tab.id === 'ATLETAS' && (
+                {tab.id === "ATLETAS" && (
                   <span className="rounded-full bg-slate-200/80 px-2 py-0.5 mono-meta text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                     {athletes.length}
                   </span>
                 )}
                 {tab.badge && (
-                  <span className="rounded-md bg-sky-100 px-1.5 py-0.5 mono-meta text-[9px] font-semibold text-sky-700 dark:bg-sky-500/10 dark:text-sky-400">
-                    {tab.badge}
-                  </span>
+                  <span className="rounded-md bg-sky-100 px-1.5 py-0.5 mono-meta text-[9px] font-semibold text-sky-700 dark:bg-sky-500/10 dark:text-sky-400">{tab.badge}</span>
                 )}
               </button>
             );
           })}
         </div>
 
-        {/* Container Placeholder da Aba Selecionada (Será detalhado no próximo passo) */}
-        <div role="tabpanel" className="p-6 sm:p-10">
-          <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-8 text-center dark:border-slate-700 dark:bg-slate-950/30">
-            <span className="mono-meta text-[11px] font-semibold text-sky-600 dark:text-sky-400">
-              Aba Selecionada • {MANAGER_TABS.find((t) => t.id === activeTab)?.label}
-            </span>
-            <h2 className="mt-2 text-lg font-bold text-slate-900 dark:text-white">
-              Visualização de {MANAGER_TABS.find((t) => t.id === activeTab)?.label}
-            </h2>
-            <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-500 dark:text-slate-400">
-              A estrutura de abas está integrada ao estado do dirigente ({teams.length}{' '}
-              {teams.length === 1 ? 'equipe' : 'equipes'} e {athletes.length}{' '}
-              {athletes.length === 1 ? 'atleta' : 'atletas'} carregados). O conteúdo detalhado
-              desta aba será implementado na próxima etapa.
-            </p>
-          </div>
+        {/* Conteúdo da Aba Selecionada */}
+        <div role="tabpanel" className="p-5 sm:p-6">
+          {activeTab === "EQUIPES" && (
+            <>
+              {isLoadingData ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {[1, 2, 3].map((n) => (
+                    <div key={n} className="h-56 animate-pulse rounded-2xl border border-slate-200 bg-slate-100/70 dark:border-slate-800 dark:bg-slate-800/40" />
+                  ))}
+                </div>
+              ) : teams.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-10 text-center dark:border-slate-700 dark:bg-slate-950/30 space-y-3">
+                  <span className="mono-meta text-[11px] font-semibold text-sky-600 dark:text-sky-400">Nenhuma equipe cadastrada</span>
+                  <h2 className="text-lg font-bold text-slate-900 dark:text-white">Comece criando sua primeira equipe</h2>
+                  <p className="mx-auto max-w-md text-xs text-slate-500 dark:text-slate-400">
+                    Cadastre uma equipe para gerenciar seu elenco e inscrevê-la nos campeonatos universitários e amadores.
+                  </p>
+                  <div className="pt-2">
+                    <Link
+                      to="/times/novo"
+                      className="inline-flex items-center justify-center rounded-lg bg-sky-600 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-500 dark:bg-sky-500 dark:text-slate-950"
+                    >
+                      + Adicionar Time
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {teams.map((team) => (
+                    <TeamCard
+                      key={team.id}
+                      team={team}
+                      athletesCount={athletes.filter((a) => a.timeId === team.id).length}
+                      managerName={user?.nome ?? "Dirigente"}
+                      onDeleteRequest={setTeamToDelete}
+                    />
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+
+          {activeTab === "ATLETAS" && <AthletesTable athletes={athletes} teams={teams} />}
+
+          {(activeTab === "TORNEIOS" || activeTab === "AGENDA") && (
+            <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-8 text-center dark:border-slate-700 dark:bg-slate-950/30">
+              <span className="mono-meta text-[11px] font-semibold text-sky-600 dark:text-sky-400">
+                Módulo em Desenvolvimento • {MANAGER_TABS.find((t) => t.id === activeTab)?.label}
+              </span>
+              <h2 className="mt-2 text-lg font-bold text-slate-900 dark:text-white">{MANAGER_TABS.find((t) => t.id === activeTab)?.label}</h2>
+              <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-500 dark:text-slate-400">Esta visualização será conectada aos campeonatos publicados pelos organizadores.</p>
+            </div>
+          )}
         </div>
       </section>
+
+      {/* Modal Reutilizável de Confirmação de Exclusão */}
+      <Modal
+        isOpen={Boolean(teamToDelete)}
+        onClose={() => !isDeletingTeam && setTeamToDelete(null)}
+        tag="Ação Irreversível"
+        title="Excluir equipe"
+        description={`Tem certeza que deseja excluir "${teamToDelete?.nome ?? ""}" (${teamToDelete?.sigla ?? ""})? Todos os atletas vinculados a esta equipe também serão removidos.`}
+        footer={
+          <>
+            <Button type="button" variant="secondary" disabled={isDeletingTeam} onClick={() => setTeamToDelete(null)}>
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              isLoading={isDeletingTeam}
+              onClick={handleConfirmDeleteTeam}
+              className="bg-red-600 hover:bg-red-500 dark:bg-red-600 dark:text-white dark:hover:bg-red-500"
+            >
+              Confirmar exclusão
+            </Button>
+          </>
+        }
+      />
     </DashboardLayout>
   );
 }

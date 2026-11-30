@@ -1,29 +1,26 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { managerService } from '../../application/services/managerService';
-import {
-  getPosicoesPorModalidade,
-  MODALIDADE_LABELS,
-  type Posicao,
-  type Time,
-} from '../../domain/sports.types';
-import { SingleStepFormShell } from '../components/dashboard/SingleStepFormShell';
-import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { Select } from '../components/ui/Select';
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { managerService } from "../../application/services/managerService";
+import { getPosicoesPorModalidade, MODALIDADE_LABELS, type Posicao, type Time } from "../../domain/sports.types";
+import { SingleStepFormShell } from "../components/dashboard/SingleStepFormShell";
+import { Button } from "../components/ui/Button";
+import { Input } from "../components/ui/Input";
+import { Select } from "../components/ui/Select";
 
 export function CreateAthletePage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const preselectedTeamId = searchParams.get("teamId") ?? "";
 
   const [teams, setTeams] = useState<Time[]>([]);
   const [isLoadingTeams, setIsLoadingTeams] = useState(true);
 
   // Campos da entidade Atleta.java
-  const [timeId, setTimeId] = useState('');
-  const [nome, setNome] = useState('');
-  const [apelido, setApelido] = useState('');
-  const [dataNascimento, setDataNascimento] = useState('');
-  const [posicaoPreferida, setPosicaoPreferida] = useState<Posicao | ''>('');
+  const [timeId, setTimeId] = useState(preselectedTeamId);
+  const [nome, setNome] = useState("");
+  const [apelido, setApelido] = useState("");
+  const [dataNascimento, setDataNascimento] = useState("");
+  const [posicaoPreferida, setPosicaoPreferida] = useState<Posicao | "">("");
 
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -36,12 +33,14 @@ export function CreateAthletePage() {
         const data = await managerService.listMyTeams();
         if (isMounted) {
           setTeams(data);
-          if (data.length === 1) {
+          if (preselectedTeamId && data.some((t) => t.id === preselectedTeamId)) {
+            setTimeId(preselectedTeamId);
+          } else if (data.length === 1) {
             setTimeId(data[0].id);
           }
         }
       } catch {
-        if (isMounted) setError('Não foi possível carregar suas equipes.');
+        if (isMounted) setError("Não foi possível carregar suas equipes.");
       } finally {
         if (isMounted) setIsLoadingTeams(false);
       }
@@ -55,23 +54,19 @@ export function CreateAthletePage() {
 
   // Equipe selecionada e posições filtradas automaticamente pela modalidade
   const selectedTeam = teams.find((t) => t.id === timeId);
-  const availablePositions = selectedTeam
-    ? getPosicoesPorModalidade(selectedTeam.modalidade)
-    : [];
+  const availablePositions = selectedTeam ? getPosicoesPorModalidade(selectedTeam.modalidade) : [];
 
   function handleTeamChange(newTeamId: string) {
     setTimeId(newTeamId);
     // Limpa a posição anterior se não for compatível com a modalidade do novo time
     const nextTeam = teams.find((t) => t.id === newTeamId);
     if (nextTeam && posicaoPreferida) {
-      const stillValid = getPosicoesPorModalidade(nextTeam.modalidade).some(
-        (pos) => pos.value === posicaoPreferida
-      );
+      const stillValid = getPosicoesPorModalidade(nextTeam.modalidade).some((pos) => pos.value === posicaoPreferida);
       if (!stillValid) {
-        setPosicaoPreferida('');
+        setPosicaoPreferida("");
       }
     } else {
-      setPosicaoPreferida('');
+      setPosicaoPreferida("");
     }
   }
 
@@ -81,15 +76,15 @@ export function CreateAthletePage() {
 
     const trimmedNome = nome.trim();
     if (!timeId) {
-      setError('Selecione a equipe em que o atleta será inscrito.');
+      setError("Selecione a equipe em que o atleta será inscrito.");
       return;
     }
     if (!trimmedNome || trimmedNome.length > 120) {
-      setError('O nome do atleta é obrigatório e deve ter no máximo 120 caracteres.');
+      setError("O nome do atleta é obrigatório e deve ter no máximo 120 caracteres.");
       return;
     }
     if (apelido.trim().length > 60) {
-      setError('O apelido deve ter no máximo 60 caracteres.');
+      setError("O apelido deve ter no máximo 60 caracteres.");
       return;
     }
 
@@ -102,9 +97,9 @@ export function CreateAthletePage() {
         dataNascimento: dataNascimento || undefined,
         posicaoPreferida: posicaoPreferida || undefined,
       });
-      navigate('/dashboard');
+      navigate("/dashboard");
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível cadastrar o atleta.');
+      setError(err instanceof Error ? err.message : "Não foi possível cadastrar o atleta.");
     } finally {
       setIsSubmitting(false);
     }
@@ -118,22 +113,16 @@ export function CreateAthletePage() {
       asideTitle="Vínculo e Posições"
       asideDescription="O catálogo de posições é ajustado automaticamente conforme a modalidade oficial da equipe selecionada."
       asideTips={[
-        'Um atleta é vinculado diretamente a uma equipe no ato do cadastro.',
-        'Apelido e data de nascimento auxiliam na identificação nas súmulas digitais.',
-        'Atletas cadastrados já entram como ativos no elenco.',
+        "Um atleta é vinculado diretamente a uma equipe no ato do cadastro.",
+        "Apelido e data de nascimento auxiliam na identificação nas súmulas digitais.",
+        "Atletas cadastrados já entram como ativos no elenco.",
       ]}
     >
       {!isLoadingTeams && teams.length === 0 ? (
         <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-6 text-center dark:border-amber-900/50 dark:bg-amber-950/30 space-y-3">
-          <span className="mono-meta text-[11px] font-semibold text-amber-700 dark:text-amber-400">
-            Nenhuma equipe encontrada
-          </span>
-          <h3 className="text-base font-bold text-slate-900 dark:text-white">
-            Cadastre uma equipe antes de adicionar atletas
-          </h3>
-          <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto">
-            Para registrar um atleta, é obrigatório vinculá-lo a um time ativo sob sua gestão.
-          </p>
+          <span className="mono-meta text-[11px] font-semibold text-amber-700 dark:text-amber-400">Nenhuma equipe encontrada</span>
+          <h3 className="text-base font-bold text-slate-900 dark:text-white">Cadastre uma equipe antes de adicionar atletas</h3>
+          <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto">Para registrar um atleta, é obrigatório vinculá-lo a um time ativo sob sua gestão.</p>
           <div className="pt-2">
             <Link
               to="/times/novo"
@@ -145,11 +134,7 @@ export function CreateAthletePage() {
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-6">
-          {error && (
-            <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/50 dark:text-red-300">
-              {error}
-            </div>
-          )}
+          {error && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/50 dark:text-red-300">{error}</div>}
 
           {/* Seção 1: Vínculo com a Equipe */}
           <div className="space-y-4">
@@ -173,7 +158,7 @@ export function CreateAthletePage() {
               helperText="Obrigatório"
               required
               disabled={isLoadingTeams}
-              placeholder={isLoadingTeams ? 'Carregando equipes...' : 'Selecione uma equipe'}
+              placeholder={isLoadingTeams ? "Carregando equipes..." : "Selecione uma equipe"}
               value={timeId}
               onChange={(e) => handleTeamChange(e.target.value)}
               options={teams.map((team) => ({
@@ -214,13 +199,7 @@ export function CreateAthletePage() {
                 onChange={(e) => setApelido(e.target.value)}
               />
 
-              <Input
-                label="Data de nascimento"
-                helperText="Opcional"
-                type="date"
-                value={dataNascimento}
-                onChange={(e) => setDataNascimento(e.target.value)}
-              />
+              <Input label="Data de nascimento" helperText="Opcional" type="date" value={dataNascimento} onChange={(e) => setDataNascimento(e.target.value)} />
             </div>
           </div>
 
@@ -235,19 +214,11 @@ export function CreateAthletePage() {
 
             <Select
               label="Posição preferida"
-              helperText={
-                selectedTeam
-                  ? `Posições de ${MODALIDADE_LABELS[selectedTeam.modalidade]}`
-                  : 'Selecione um time primeiro'
-              }
+              helperText={selectedTeam ? `Posições de ${MODALIDADE_LABELS[selectedTeam.modalidade]}` : "Selecione um time primeiro"}
               disabled={!selectedTeam}
-              placeholder={
-                selectedTeam
-                  ? 'Selecione a posição (opcional)'
-                  : 'Escolha a equipe acima para liberar as posições'
-              }
+              placeholder={selectedTeam ? "Selecione a posição (opcional)" : "Escolha a equipe acima para liberar as posições"}
               value={posicaoPreferida}
-              onChange={(e) => setPosicaoPreferida(e.target.value as Posicao | '')}
+              onChange={(e) => setPosicaoPreferida(e.target.value as Posicao | "")}
               options={availablePositions.map((pos) => ({
                 value: pos.value,
                 label: pos.label,
@@ -257,12 +228,7 @@ export function CreateAthletePage() {
 
           {/* Ações do Formulário */}
           <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={isSubmitting}
-              onClick={() => navigate('/dashboard')}
-            >
+            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={() => navigate("/dashboard")}>
               Cancelar
             </Button>
             <Button type="submit" isLoading={isSubmitting}>
