@@ -1,17 +1,17 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
-import { useAuth } from '../../application/contexts/AuthContext';
-import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { ThemeToggle } from '../components/ui/ThemeToggle';
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { useAuth } from "../../application/contexts/AuthContext";
+import { Button } from "../components/ui/Button";
+import { Input } from "../components/ui/Input";
+import { ThemeToggle } from "../components/ui/ThemeToggle";
 
 export function VerifyAccountPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { verifyAndSignIn } = useAuth();
 
-  const [email, setEmail] = useState(searchParams.get('email') ?? '');
-  const [code, setCode] = useState('');
+  const [email, setEmail] = useState(searchParams.get("email") ?? "");
+  const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -22,9 +22,9 @@ export function VerifyAccountPage() {
 
     try {
       await verifyAndSignIn({ email, code: code.trim() });
-      navigate('/dashboard');
+      navigate("/dashboard");
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Código de verificação inválido ou expirado.');
+      setError(err instanceof Error ? err.message : "Código de verificação inválido ou expirado.");
     } finally {
       setIsLoading(false);
     }
@@ -42,28 +42,19 @@ export function VerifyAccountPage() {
             <span className="inline-block rounded-md bg-sky-100 px-2.5 py-1 mono-meta text-[11px] font-semibold text-sky-700 dark:bg-sky-500/10 dark:text-sky-400">
               Ativação de Conta
             </span>
-            <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-              Verifique seu e-mail
-            </h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Insira o código alfanumérico enviado para o seu endereço de e-mail.
-            </p>
+            <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Verifique seu e-mail</h1>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Insira o código alfanumérico enviado para o seu endereço de e-mail.</p>
           </div>
 
+          <div className="mb-4 rounded-lg border border-sky-200 bg-sky-50/80 p-3 text-xs text-sky-800 dark:border-sky-900/50 dark:bg-sky-950/40 dark:text-sky-300">
+            <span className="mono-meta font-bold">Ambiente Mock:</span> Utilize o código <code className="mono-meta font-bold underline">ARENA26</code> para ativar sua conta.
+          </div>
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/50 dark:text-red-300">
-                {error}
-              </div>
+              <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/50 dark:text-red-300">{error}</div>
             )}
 
-            <Input
-              label="E-mail cadastrado"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
+            <Input label="E-mail cadastrado" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
 
             <Input
               label="Código de verificação"
@@ -82,10 +73,7 @@ export function VerifyAccountPage() {
           </form>
 
           <div className="mt-6 text-center">
-            <Link
-              to="/login"
-              className="mono-meta text-[11px] font-medium text-slate-500 hover:text-sky-600 dark:text-slate-400 dark:hover:text-sky-400"
-            >
+            <Link to="/login" className="mono-meta text-[11px] font-medium text-slate-500 hover:text-sky-600 dark:text-slate-400 dark:hover:text-sky-400">
               Voltar para o login
             </Link>
           </div>

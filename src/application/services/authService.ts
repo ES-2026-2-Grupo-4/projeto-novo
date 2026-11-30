@@ -9,27 +9,14 @@ import type {
   VerifyAccountDTO,
 } from '../../domain/auth.types';
 import { apiClient } from '../../infrastructure/http/apiClient';
+import { mockDatabase } from '../../infrastructure/mock/mockDatabase';
 
 const USE_MOCK = true;
 const ONBOARDING_STORAGE_KEY = '@arena:pending_onboarding';
 
-const delay = (ms: number) => new Promise((res) => setTimeout(res, ms));
-
 export const authService = {
   async login(payload: LoginDTO): Promise<AuthResponse> {
-    if (USE_MOCK) {
-      await delay(600);
-      return {
-        token: 'mock-jwt-token-2026',
-        user: {
-          id: 'usr-01',
-          nome: 'Atleta Universitário',
-          email: payload.email,
-          perfil: 'DIRIGENTE',
-          verified: true,
-        },
-      };
-    }
+    if (USE_MOCK) return mockDatabase.login(payload);
     return apiClient.post<AuthResponse>('/auth/login', payload);
   },
 
@@ -42,8 +29,7 @@ export const authService = {
     }
 
     if (USE_MOCK) {
-      await delay(600);
-      return { message: 'Cadastro realizado. Verifique seu e-mail.' };
+      return mockDatabase.register(payload, preferences?.equipeInicial);
     }
 
     return apiClient.post<{ message: string }>('/auth/register', payload);
@@ -60,49 +46,22 @@ export const authService = {
   },
 
   async verifyAccount(payload: VerifyAccountDTO): Promise<AuthResponse> {
-    if (USE_MOCK) {
-      await delay(600);
-      return {
-        token: 'mock-jwt-token-verified',
-        user: {
-          id: 'usr-01',
-          nome: 'Atleta Universitário',
-          email: payload.email,
-          perfil: 'DIRIGENTE',
-          verified: true,
-        },
-      };
-    }
+    if (USE_MOCK) return mockDatabase.verifyAccount(payload);
     return apiClient.post<AuthResponse>('/auth/verify', payload);
   },
 
   async requestPasswordReset(payload: ResetPasswordRequestDTO): Promise<{ message: string }> {
-    if (USE_MOCK) {
-      await delay(500);
-      return { message: 'Código de recuperação enviado.' };
-    }
+    if (USE_MOCK) return mockDatabase.requestPasswordReset(payload);
     return apiClient.post<{ message: string }>('/auth/forgot-password', payload);
   },
 
   async confirmPasswordReset(payload: ResetPasswordConfirmDTO): Promise<{ message: string }> {
-    if (USE_MOCK) {
-      await delay(600);
-      return { message: 'Senha alterada com sucesso.' };
-    }
+    if (USE_MOCK) return mockDatabase.confirmPasswordReset(payload);
     return apiClient.post<{ message: string }>('/auth/reset-password', payload);
   },
 
   async getProfile(): Promise<User> {
-    if (USE_MOCK) {
-      await delay(300);
-      return {
-        id: 'usr-01',
-        nome: 'Atleta Universitário',
-        email: 'atleta@estudante.edu.br',
-        perfil: 'DIRIGENTE',
-        verified: true,
-      };
-    }
+    if (USE_MOCK) return mockDatabase.getProfile();
     return apiClient.get<User>('/auth/me', { requiresAuth: true });
   },
 };
