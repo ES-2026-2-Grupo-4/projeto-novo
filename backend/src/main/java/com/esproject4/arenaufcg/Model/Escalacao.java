@@ -96,7 +96,7 @@ public class Escalacao {
     // Use no começo de todo método que altera a escalação.
     public void exigirAberta(OffsetDateTime agora) {
         if (estaFechada(agora)) {
-            throw new RegraNegocioException(HttpStatus.UNPROCESSABLE_CONTENT, "ESCALACAO_FECHADA",
+            throw new RegraNegocioException(HttpStatus.CONFLICT, "ESCALACAO_FECHADA",
                     "A escalação fechou no horário da partida e não pode mais ser alterada.");
         }
     }
@@ -122,13 +122,37 @@ public class Escalacao {
     // t08/atletas: preencher (apagar o throw e escrever a regra)
     // =====================================================================
 
+    // Inclui o atleta ou, se ele já está na lista, altera posição e titular.
+    // Os limites vêm da modalidade do time (RegraModalidade).
     public void adicionarOuAlterarAtleta(UUID atletaId, Integer numero, String posicaoNaPartida,
                                          boolean titular, OffsetDateTime agora) {
-        throw new UnsupportedOperationException("t08/atletas: a implementar");
+        exigirAberta(agora);
+        RegraModalidade regra = RegraModalidade.de(time.getModalidade());
+        Optional<AtletaEscalado> existente = buscarAtleta(atletaId);
+
+        if (existente.isEmpty() && contarRelacionados() >= regra.getMaxRelacionados()) {
+            throw new RegraNegocioException(HttpStatus.UNPROCESSABLE_CONTENT, "LIMITE_DE_RELACIONADOS",
+                    "A escalação já tem o máximo de " + regra.getMaxRelacionados() + " relacionados.");
+        }
+        boolean jaEraTitular = existente.map(AtletaEscalado::isTitular).orElse(false);
+        if (titular && !jaEraTitular && contarTitulares() >= regra.getTitulares()) {
+            throw new RegraNegocioException(HttpStatus.UNPROCESSABLE_CONTENT, "LIMITE_DE_TITULARES",
+                    "A escalação já tem os " + regra.getTitulares() + " titulares da modalidade.");
+        }
+
+        if (existente.isPresent()) {
+            existente.get().alterar(numero, posicaoNaPartida, titular);
+        } else {
+            atletas.add(new AtletaEscalado(atletaId, numero, posicaoNaPartida, titular));
+        }
     }
 
     public void removerAtleta(UUID atletaId, OffsetDateTime agora) {
-        throw new UnsupportedOperationException("t08/atletas: a implementar");
+        exigirAberta(agora);
+        AtletaEscalado atleta = buscarAtleta(atletaId)
+                .orElseThrow(() -> new RegraNegocioException(HttpStatus.NOT_FOUND, "NAO_ENCONTRADO",
+                        "O atleta não está nesta escalação."));
+        atletas.remove(atleta);
     }
 
     // =====================================================================
