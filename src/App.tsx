@@ -1,12 +1,14 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router";
-import { AuthProvider } from "./application/contexts/AuthContext";
-import { ThemeProvider } from "./application/contexts/ThemeContext";
-import { DashboardPlaceholder } from "./presentation/pages/DashboardPlaceholder";
-import { ForgotPasswordPage } from "./presentation/pages/ForgotPasswordPage";
-import { LoginPage } from "./presentation/pages/LoginPage";
-import { RegisterPage } from "./presentation/pages/RegisterPage";
-import { VerifyAccountPage } from "./presentation/pages/VerifyAccountPage";
-import { ProtectedRoute } from "./presentation/routes/ProtectedRoute";
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { AuthProvider } from './application/contexts/AuthContext';
+import { ThemeProvider } from './application/contexts/ThemeContext';
+import { CreateAthletePage } from './presentation/pages/CreateAthletePage';
+import { CreateTeamPage } from './presentation/pages/CreateTeamPage';
+import { DashboardPage } from './presentation/pages/DashboardPage';
+import { ForgotPasswordPage } from './presentation/pages/ForgotPasswordPage';
+import { LoginPage } from './presentation/pages/LoginPage';
+import { RegisterPage } from './presentation/pages/RegisterPage';
+import { VerifyAccountPage } from './presentation/pages/VerifyAccountPage';
+import { ProtectedRoute } from './presentation/routes/ProtectedRoute';
 
 export function App() {
   return (
@@ -22,7 +24,9 @@ export function App() {
 
             {/* Rotas Protegidas */}
             <Route element={<ProtectedRoute />}>
-              <Route path="/dashboard" element={<DashboardPlaceholder />} />
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/times/novo" element={<CreateTeamPage />} />
+              <Route path="/atletas/novo" element={<CreateAthletePage />} />
             </Route>
 
             {/* Fallback */}

@@ -10,7 +10,7 @@ import type {
 } from '../../domain/auth.types';
 import { apiClient } from '../../infrastructure/http/apiClient';
 
-const USE_MOCK = false;
+const USE_MOCK = true;
 const ONBOARDING_STORAGE_KEY = '@arena:pending_onboarding';
 
 const delay = (ms: number) => new Promise((res) => setTimeout(res, ms));
