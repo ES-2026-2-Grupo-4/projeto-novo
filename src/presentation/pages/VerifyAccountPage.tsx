@@ -1,0 +1,93 @@
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useAuth } from "../../application/contexts/AuthContext";
+import { ThemeToggle } from "../components/ui/ThemeToggle";
+import { Button } from "../components/ui/Button";
+import { Input } from "../components/ui/Input";
+
+export function VerifyAccountPage() {
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { verifyAndSignIn } = useAuth();
+
+  const [email, setEmail] = useState(searchParams.get("email") ?? "");
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setIsLoading(true);
+
+    try {
+      await verifyAndSignIn({ email, code: code.trim() });
+      navigate("/dashboard");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Código de verificação inválido ou expirado.");
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex flex-col">
+      <header className="w-full max-w-6xl mx-auto px-6 py-5 flex justify-end">
+        <ThemeToggle />
+      </header>
+
+      <main className="flex-1 flex items-center justify-center px-4">
+        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-lg dark:border-slate-800 dark:bg-slate-900">
+          <div className="mb-6">
+            <span className="inline-block rounded-md bg-sky-100 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:bg-sky-500/10 dark:text-sky-400">
+              Ativação de Conta
+            </span>
+            <h1 className="mt-3 text-2xl font-bold text-slate-900 dark:text-white">Verifique seu e-mail</h1>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              Insira o código alfanumérico enviado para o seu endereço de e-mail.
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {error && (
+              <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/50 dark:text-red-300">
+                {error}
+              </div>
+            )}
+
+            <Input
+              label="E-mail cadastrado"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+
+            <Input
+              label="Código de verificação"
+              type="text"
+              required
+              placeholder="Ex: A9X-42B"
+              className="font-mono tracking-widest uppercase"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+            />
+
+            <Button type="submit" isLoading={isLoading} className="w-full">
+              Confirmar e acessar sistema
+            </Button>
+          </form>
+
+          <div className="mt-6 text-center">
+            <Link
+              to="/login"
+              className="text-xs font-medium text-slate-500 hover:text-sky-600 dark:text-slate-400 dark:hover:text-sky-400"
+            >
+              Voltar para o login
+            </Link>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
