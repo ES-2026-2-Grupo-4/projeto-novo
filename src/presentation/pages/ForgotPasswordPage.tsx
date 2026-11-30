@@ -3,7 +3,11 @@ import { Link, useNavigate } from 'react-router';
 import { authService } from '../../application/services/authService';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
+import { PasswordInput } from '../components/ui/PasswordInput';
+import { PasswordStrengthMeter } from '../components/ui/PasswordStrengthMeter';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
+
+const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d).+$/;
 
 export function ForgotPasswordPage() {
   const navigate = useNavigate();
@@ -11,7 +15,8 @@ export function ForgotPasswordPage() {
   const [step, setStep] = useState<'request' | 'confirm'>('request');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
-  const [newPassword, setNewPassword] = useState('');
+  const [novaSenha, setNovaSenha] = useState('');
+  const [confirmaNovaSenha, setConfirmaNovaSenha] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -22,7 +27,8 @@ export function ForgotPasswordPage() {
     setIsLoading(true);
 
     try {
-      const res = await authService.requestPasswordReset({ email });
+      const normalizedEmail = email.trim().toLowerCase();
+      const res = await authService.requestPasswordReset({ email: normalizedEmail });
       setFeedback(res.message);
       setStep('confirm');
     } catch (err) {
@@ -35,10 +41,27 @@ export function ForgotPasswordPage() {
   async function handleConfirmReset(event: FormEvent) {
     event.preventDefault();
     setError(null);
-    setIsLoading(true);
 
+    if (novaSenha.length < 8 || novaSenha.length > 72) {
+      setError('A senha deve ter entre 8 e 72 caracteres.');
+      return;
+    }
+    if (!PASSWORD_REGEX.test(novaSenha)) {
+      setError('A senha deve conter letras e números.');
+      return;
+    }
+    if (novaSenha !== confirmaNovaSenha) {
+      setError('As senhas não conferem.');
+      return;
+    }
+
+    setIsLoading(true);
     try {
-      await authService.confirmPasswordReset({ email, code: code.trim(), newPassword });
+      await authService.confirmPasswordReset({
+        email: email.trim().toLowerCase(),
+        code: code.trim(),
+        novaSenha,
+      });
       navigate('/login');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível redefinir a senha.');
@@ -53,7 +76,7 @@ export function ForgotPasswordPage() {
         <ThemeToggle />
       </header>
 
-      <main className="flex-1 flex items-center justify-center px-4">
+      <main className="flex-1 flex items-center justify-center px-4 py-8">
         <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-lg dark:border-slate-800 dark:bg-slate-900">
           <div className="mb-6">
             <span className="mono-meta text-[11px] font-semibold text-sky-600 dark:text-sky-400">
@@ -107,16 +130,28 @@ export function ForgotPasswordPage() {
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
               />
-              <Input
-                label="Nova senha"
-                helperText="Mín. 6 chars"
-                type="password"
+
+              <div className="space-y-2">
+                <PasswordInput
+                  label="Nova senha"
+                  required
+                  maxLength={72}
+                  placeholder="Mínimo 8 caracteres"
+                  value={novaSenha}
+                  onChange={(e) => setNovaSenha(e.target.value)}
+                />
+                <PasswordStrengthMeter password={novaSenha} />
+              </div>
+
+              <PasswordInput
+                label="Confirmar nova senha"
                 required
-                minLength={6}
-                placeholder="••••••"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
+                maxLength={72}
+                placeholder="Repita a nova senha"
+                value={confirmaNovaSenha}
+                onChange={(e) => setConfirmaNovaSenha(e.target.value)}
               />
+
               <Button type="submit" isLoading={isLoading} className="w-full">
                 Salvar nova senha
               </Button>

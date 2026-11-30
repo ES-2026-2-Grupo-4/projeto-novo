@@ -5,13 +5,14 @@ import { HttpError } from '../../infrastructure/http/apiClient';
 import { AuthSplitLayout } from '../components/auth/AuthSplitLayout';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
+import { PasswordInput } from '../components/ui/PasswordInput';
 
 export function LoginPage() {
   const { signIn } = useAuth();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [senha, setSenha] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -21,11 +22,11 @@ export function LoginPage() {
     setIsLoading(true);
 
     try {
-      await signIn({ email, password });
+      await signIn({ email: email.trim().toLowerCase(), senha });
       navigate('/dashboard');
     } catch (err) {
       if (err instanceof HttpError && err.status === 403) {
-        navigate(`/verificar-conta?email=${encodeURIComponent(email)}`);
+        navigate(`/verificar-conta?email=${encodeURIComponent(email.trim().toLowerCase())}`);
         return;
       }
       setError(err instanceof Error ? err.message : 'Não foi possível realizar o login.');
@@ -38,7 +39,7 @@ export function LoginPage() {
     <AuthSplitLayout
       formTag="Autenticação"
       formTitle="Entrar na plataforma"
-      formSubtitle="Acesse sua conta de atleta, capitão ou organizador."
+      formSubtitle="Acesse sua conta de organizador, dirigente, árbitro ou espectador."
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
@@ -48,7 +49,7 @@ export function LoginPage() {
         )}
 
         <Input
-          label="E-mail institucional ou pessoal"
+          label="E-mail"
           type="email"
           required
           placeholder="nome@estudante.edu.br"
@@ -57,13 +58,12 @@ export function LoginPage() {
         />
 
         <div>
-          <Input
+          <PasswordInput
             label="Senha"
-            type="password"
             required
-            placeholder="••••••••"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Digite sua senha"
+            value={senha}
+            onChange={(e) => setSenha(e.target.value)}
           />
           <div className="mt-2 flex justify-end">
             <Link

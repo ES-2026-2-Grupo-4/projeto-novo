@@ -1,9 +1,21 @@
+export type UserRole = 'ORGANIZADOR' | 'DIRIGENTE' | 'ARBITRO' | 'ESPECTADOR';
+
+export type SportModality =
+  | 'FUTSAL'
+  | 'FUTEBOL_CAMPO'
+  | 'VOLEI'
+  | 'BASQUETE'
+  | 'HANDEBOL'
+  | 'TENIS_MESA'
+  | 'XADREZ'
+  | 'E_SPORTS';
+
 export interface User {
   id: string;
-  name: string;
+  nome: string;
   email: string;
-  institution?: string;
-  verified: boolean;
+  perfil: UserRole;
+  verified?: boolean;
 }
 
 export interface AuthResponse {
@@ -13,14 +25,33 @@ export interface AuthResponse {
 
 export interface LoginDTO {
   email: string;
-  password: string;
+  senha: string;
 }
 
-export interface RegisterDTO {
-  name: string;
+/**
+ * Contrato exato esperado pelo RegisterRequestDTO.java do Spring Boot
+ */
+export interface RegisterRequestDTO {
+  nome: string;
   email: string;
-  institution: string;
-  password: string;
+  senha: string;
+  confirmaSenha: string;
+  perfil: UserRole;
+  aceiteTermos: boolean;
+}
+
+/**
+ * Dados complementares da Etapa 3 do onboarding (modalidades e time inicial opcional)
+ */
+export interface OnboardingPreferences {
+  modalidades: SportModality[];
+  equipeInicial?: {
+    nomeEquipe: string;
+    cidade: string;
+    estado: string;
+    bairro: string;
+    localMandoJogos: string;
+  };
 }
 
 export interface VerifyAccountDTO {
@@ -35,5 +66,5 @@ export interface ResetPasswordRequestDTO {
 export interface ResetPasswordConfirmDTO {
   email: string;
   code: string;
-  newPassword: string;
+  novaSenha: string;
 }
