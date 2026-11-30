@@ -1,4 +1,11 @@
-import type { Atleta, CreateAtletaDTO, CreateTimeDTO, Time } from '../../domain/sports.types';
+import type {
+  Atleta,
+  CreateAtletaDTO,
+  CreateMembroStaffDTO,
+  CreateTimeDTO,
+  MembroStaff,
+  Time,
+} from '../../domain/sports.types';
 import { apiClient } from '../../infrastructure/http/apiClient';
 import { mockDatabase } from '../../infrastructure/mock/mockDatabase';
 
@@ -28,5 +35,15 @@ export const managerService = {
   async deleteTeam(teamId: string): Promise<void> {
     if (USE_MOCK) return mockDatabase.deleteTeam(teamId);
     return apiClient.delete<void>(`/teams/${teamId}`, { requiresAuth: true });
+  },
+
+  async listMyStaff(): Promise<MembroStaff[]> {
+    if (USE_MOCK) return mockDatabase.listMyStaff();
+    return apiClient.get<MembroStaff[]>('/staff/me', { requiresAuth: true });
+  },
+
+  async createStaffMember(payload: CreateMembroStaffDTO): Promise<MembroStaff> {
+    if (USE_MOCK) return mockDatabase.createStaffMember(payload);
+    return apiClient.post<MembroStaff>('/staff', payload, { requiresAuth: true });
   },
 };

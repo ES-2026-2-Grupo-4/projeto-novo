@@ -2,19 +2,21 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../../application/contexts/AuthContext";
 import { managerService } from "../../application/services/managerService";
-import type { Atleta, Time } from "../../domain/sports.types";
+import type { Atleta, MembroStaff, Time } from "../../domain/sports.types";
 import { DashboardLayout } from "../components/dashboard/DashboardLayout";
 import { StatCard } from "../components/dashboard/StatCard";
 import { AthletesTable } from "../components/dashboard/AthletesTable";
+import { StaffTable } from "../components/dashboard/StaffTable";
 import { TeamCard } from "../components/dashboard/TeamCard";
 import { Button } from "../components/ui/Button";
 import { Modal } from "../components/ui/Modal";
 
-type ManagerTab = "EQUIPES" | "ATLETAS" | "TORNEIOS" | "AGENDA";
+type ManagerTab = "EQUIPES" | "ATLETAS" | "STAFF" | "TORNEIOS" | "AGENDA";
 
 const MANAGER_TABS: { id: ManagerTab; label: string; badge?: string }[] = [
   { id: "EQUIPES", label: "Minhas Equipes" },
   { id: "ATLETAS", label: "Elenco de Atletas" },
+  { id: "STAFF", label: "Comissão & Staff" },
   { id: "TORNEIOS", label: "Torneios & Inscrições", badge: "Em breve" },
   { id: "AGENDA", label: "Agenda de Jogos", badge: "Em breve" },
 ];
@@ -24,6 +26,7 @@ export function DashboardPage() {
 
   const [teams, setTeams] = useState<Time[]>([]);
   const [athletes, setAthletes] = useState<Atleta[]>([]);
+  const [staffMembers, setStaffMembers] = useState<MembroStaff[]>([]);
   const [activeTab, setActiveTab] = useState<ManagerTab>("EQUIPES");
   const [isLoadingData, setIsLoadingData] = useState(true);
   const [teamToDelete, setTeamToDelete] = useState<Time | null>(null);
@@ -36,6 +39,7 @@ export function DashboardPage() {
       await managerService.deleteTeam(teamToDelete.id);
       setTeams((prev) => prev.filter((t) => t.id !== teamToDelete.id));
       setAthletes((prev) => prev.filter((a) => a.timeId !== teamToDelete.id));
+      setStaffMembers((prev) => prev.filter((s) => s.timeId !== teamToDelete.id));
       setTeamToDelete(null);
     } finally {
       setIsDeletingTeam(false);
@@ -52,10 +56,11 @@ export function DashboardPage() {
       }
 
       try {
-        const [teamsData, athletesData] = await Promise.all([managerService.listMyTeams(), managerService.listMyAthletes()]);
+        const [teamsData, athletesData, staffData] = await Promise.all([managerService.listMyTeams(), managerService.listMyAthletes(), managerService.listMyStaff()]);
         if (isMounted) {
           setTeams(teamsData);
           setAthletes(athletesData);
+          setStaffMembers(staffData);
         }
       } catch {
         // Falha silenciosa na carga inicial para manter o painel acessível
@@ -90,6 +95,20 @@ export function DashboardPage() {
             />
           </svg>
           Adicionar Time
+        </Link>
+
+        <Link
+          to="/staff/novo"
+          className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+        >
+          <svg className="h-4 w-4 text-sky-600 dark:text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z"
+            />
+          </svg>
+          Adicionar Staff
         </Link>
 
         <Link
@@ -211,6 +230,11 @@ export function DashboardPage() {
                     {athletes.length}
                   </span>
                 )}
+                {tab.id === "STAFF" && (
+                  <span className="rounded-full bg-slate-200/80 px-2 py-0.5 mono-meta text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                    {staffMembers.length}
+                  </span>
+                )}
                 {tab.badge && (
                   <span className="rounded-md bg-sky-100 px-1.5 py-0.5 mono-meta text-[9px] font-semibold text-sky-700 dark:bg-sky-500/10 dark:text-sky-400">{tab.badge}</span>
                 )}
@@ -252,6 +276,7 @@ export function DashboardPage() {
                       key={team.id}
                       team={team}
                       athletesCount={athletes.filter((a) => a.timeId === team.id).length}
+                      staffCount={staffMembers.filter((s) => s.timeId === team.id).length}
                       managerName={user?.nome ?? "Dirigente"}
                       onDeleteRequest={setTeamToDelete}
                     />
@@ -262,6 +287,8 @@ export function DashboardPage() {
           )}
 
           {activeTab === "ATLETAS" && <AthletesTable athletes={athletes} teams={teams} />}
+
+          {activeTab === "STAFF" && <StaffTable staffMembers={staffMembers} teams={teams} />}
 
           {(activeTab === "TORNEIOS" || activeTab === "AGENDA") && (
             <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-8 text-center dark:border-slate-700 dark:bg-slate-950/30">

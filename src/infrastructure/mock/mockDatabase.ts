@@ -7,7 +7,14 @@ import type {
   User,
   VerifyAccountDTO,
 } from '../../domain/auth.types';
-import type { Atleta, CreateAtletaDTO, CreateTimeDTO, Time } from '../../domain/sports.types';
+import type {
+  Atleta,
+  CreateAtletaDTO,
+  CreateMembroStaffDTO,
+  CreateTimeDTO,
+  MembroStaff,
+  Time,
+} from '../../domain/sports.types';
 import { HttpError } from '../http/apiClient';
 
 interface MockUserRecord extends User {
@@ -20,6 +27,7 @@ interface MockStore {
   users: MockUserRecord[];
   teams: Time[];
   athletes: Atleta[];
+  staff: MembroStaff[];
 }
 
 const STORAGE_KEY = '@arena:mock_db_v1';
@@ -76,6 +84,17 @@ const DEFAULT_STORE: MockStore = {
       criadoEm: '2026-10-14T09:00:00Z',
     },
   ],
+  staff: [
+    {
+      id: 'stf-01',
+      timeId: 'team-01',
+      timeNome: 'Atlética Computação UFCG',
+      nome: 'Prof. Henrique Nogueira',
+      funcao: 'TECNICO',
+      ativo: true,
+      criadoEm: '2026-10-13T11:00:00Z',
+    },
+  ],
 };
 
 function readStore(): MockStore {
@@ -85,7 +104,13 @@ function readStore(): MockStore {
     return structuredClone(DEFAULT_STORE);
   }
   try {
-    return JSON.parse(raw) as MockStore;
+    const parsed = JSON.parse(raw) as Partial<MockStore>;
+    return {
+      users: parsed.users ?? structuredClone(DEFAULT_STORE.users),
+      teams: parsed.teams ?? structuredClone(DEFAULT_STORE.teams),
+      athletes: parsed.athletes ?? structuredClone(DEFAULT_STORE.athletes),
+      staff: parsed.staff ?? structuredClone(DEFAULT_STORE.staff),
+    };
   } catch {
     return structuredClone(DEFAULT_STORE);
   }
@@ -298,6 +323,7 @@ export const mockDatabase = {
     const store = readStore();
     store.teams = store.teams.filter((t) => t.id !== teamId);
     store.athletes = store.athletes.filter((a) => a.timeId !== teamId);
+    store.staff = store.staff.filter((s) => s.timeId !== teamId);
     writeStore(store);
   },
 
@@ -335,5 +361,39 @@ export const mockDatabase = {
     store.athletes.push(newAthlete);
     writeStore(store);
     return newAthlete;
+  },
+
+  async listMyStaff(): Promise<MembroStaff[]> {
+    await delay(250);
+    const store = readStore();
+    const userId = getCurrentUserIdFromToken();
+    const myTeamIds = new Set(
+      store.teams.filter((t) => t.dirigenteId === userId).map((t) => t.id)
+    );
+    return store.staff.filter((s) => myTeamIds.has(s.timeId));
+  },
+
+  async createStaffMember(payload: CreateMembroStaffDTO): Promise<MembroStaff> {
+    await delay(350);
+    const store = readStore();
+    const team = store.teams.find((t) => t.id === payload.timeId);
+
+    if (!team) {
+      throw new HttpError(404, 'Equipe selecionada não encontrada.');
+    }
+
+    const newMember: MembroStaff = {
+      id: `stf-${Date.now()}`,
+      timeId: payload.timeId,
+      timeNome: team.nome,
+      nome: payload.nome,
+      funcao: payload.funcao,
+      ativo: true,
+      criadoEm: new Date().toISOString(),
+    };
+
+    store.staff.push(newMember);
+    writeStore(store);
+    return newMember;
   },
 };

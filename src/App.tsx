@@ -1,14 +1,15 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
-import { AuthProvider } from './application/contexts/AuthContext';
-import { ThemeProvider } from './application/contexts/ThemeContext';
-import { CreateAthletePage } from './presentation/pages/CreateAthletePage';
-import { CreateTeamPage } from './presentation/pages/CreateTeamPage';
-import { DashboardPage } from './presentation/pages/DashboardPage';
-import { ForgotPasswordPage } from './presentation/pages/ForgotPasswordPage';
-import { LoginPage } from './presentation/pages/LoginPage';
-import { RegisterPage } from './presentation/pages/RegisterPage';
-import { VerifyAccountPage } from './presentation/pages/VerifyAccountPage';
-import { ProtectedRoute } from './presentation/routes/ProtectedRoute';
+import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { AuthProvider } from "./application/contexts/AuthContext";
+import { ThemeProvider } from "./application/contexts/ThemeContext";
+import { CreateAthletePage } from "./presentation/pages/CreateAthletePage";
+import { CreateTeamPage } from "./presentation/pages/CreateTeamPage";
+import { CreateStaffPage } from "./presentation/pages/CreateStaffPage";
+import { DashboardPage } from "./presentation/pages/DashboardPage";
+import { ForgotPasswordPage } from "./presentation/pages/ForgotPasswordPage";
+import { LoginPage } from "./presentation/pages/LoginPage";
+import { RegisterPage } from "./presentation/pages/RegisterPage";
+import { VerifyAccountPage } from "./presentation/pages/VerifyAccountPage";
+import { ProtectedRoute } from "./presentation/routes/ProtectedRoute";
 
 export function App() {
   return (
@@ -27,6 +28,7 @@ export function App() {
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/times/novo" element={<CreateTeamPage />} />
               <Route path="/atletas/novo" element={<CreateAthletePage />} />
+              <Route path="/staff/novo" element={<CreateStaffPage />} />
             </Route>
 
             {/* Fallback */}
