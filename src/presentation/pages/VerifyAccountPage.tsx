@@ -1,17 +1,17 @@
-import { useState, type FormEvent } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { useAuth } from "../../application/contexts/AuthContext";
-import { ThemeToggle } from "../components/ui/ThemeToggle";
-import { Button } from "../components/ui/Button";
-import { Input } from "../components/ui/Input";
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useAuth } from '../../application/contexts/AuthContext';
+import { Button } from '../components/ui/Button';
+import { Input } from '../components/ui/Input';
+import { ThemeToggle } from '../components/ui/ThemeToggle';
 
 export function VerifyAccountPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { verifyAndSignIn } = useAuth();
 
-  const [email, setEmail] = useState(searchParams.get("email") ?? "");
-  const [code, setCode] = useState("");
+  const [email, setEmail] = useState(searchParams.get('email') ?? '');
+  const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -22,9 +22,9 @@ export function VerifyAccountPage() {
 
     try {
       await verifyAndSignIn({ email, code: code.trim() });
-      navigate("/dashboard");
+      navigate('/dashboard');
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Código de verificação inválido ou expirado.");
+      setError(err instanceof Error ? err.message : 'Código de verificação inválido ou expirado.');
     } finally {
       setIsLoading(false);
     }
@@ -39,10 +39,12 @@ export function VerifyAccountPage() {
       <main className="flex-1 flex items-center justify-center px-4">
         <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-lg dark:border-slate-800 dark:bg-slate-900">
           <div className="mb-6">
-            <span className="inline-block rounded-md bg-sky-100 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:bg-sky-500/10 dark:text-sky-400">
+            <span className="inline-block rounded-md bg-sky-100 px-2.5 py-1 mono-meta text-[11px] font-semibold text-sky-700 dark:bg-sky-500/10 dark:text-sky-400">
               Ativação de Conta
             </span>
-            <h1 className="mt-3 text-2xl font-bold text-slate-900 dark:text-white">Verifique seu e-mail</h1>
+            <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+              Verifique seu e-mail
+            </h1>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
               Insira o código alfanumérico enviado para o seu endereço de e-mail.
             </p>
@@ -65,10 +67,11 @@ export function VerifyAccountPage() {
 
             <Input
               label="Código de verificação"
+              helperText="Expira em 15 min"
               type="text"
               required
-              placeholder="Ex: A9X-42B"
-              className="font-mono tracking-widest uppercase"
+              placeholder="A9X-42B"
+              className="mono-meta tracking-widest"
               value={code}
               onChange={(e) => setCode(e.target.value)}
             />
@@ -81,7 +84,7 @@ export function VerifyAccountPage() {
           <div className="mt-6 text-center">
             <Link
               to="/login"
-              className="text-xs font-medium text-slate-500 hover:text-sky-600 dark:text-slate-400 dark:hover:text-sky-400"
+              className="mono-meta text-[11px] font-medium text-slate-500 hover:text-sky-600 dark:text-slate-400 dark:hover:text-sky-400"
             >
               Voltar para o login
             </Link>

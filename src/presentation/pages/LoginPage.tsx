@@ -1,17 +1,17 @@
-import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../../application/contexts/AuthContext";
-import { HttpError } from "../../infrastructure/http/apiClient";
-import { AuthSplitLayout } from "../components/auth/AuthSplitLayout";
-import { Button } from "../components/ui/Button";
-import { Input } from "../components/ui/Input";
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { useAuth } from '../../application/contexts/AuthContext';
+import { HttpError } from '../../infrastructure/http/apiClient';
+import { AuthSplitLayout } from '../components/auth/AuthSplitLayout';
+import { Button } from '../components/ui/Button';
+import { Input } from '../components/ui/Input';
 
 export function LoginPage() {
   const { signIn } = useAuth();
   const navigate = useNavigate();
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -22,14 +22,13 @@ export function LoginPage() {
 
     try {
       await signIn({ email, password });
-      navigate("/dashboard");
+      navigate('/dashboard');
     } catch (err) {
       if (err instanceof HttpError && err.status === 403) {
-        // Caso o backend indique conta não verificada, encaminha para verificação
         navigate(`/verificar-conta?email=${encodeURIComponent(email)}`);
         return;
       }
-      setError(err instanceof Error ? err.message : "Não foi possível realizar o login.");
+      setError(err instanceof Error ? err.message : 'Não foi possível realizar o login.');
     } finally {
       setIsLoading(false);
     }
@@ -37,6 +36,7 @@ export function LoginPage() {
 
   return (
     <AuthSplitLayout
+      formTag="Autenticação"
       formTitle="Entrar na plataforma"
       formSubtitle="Acesse sua conta de atleta, capitão ou organizador."
     >
@@ -65,10 +65,10 @@ export function LoginPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-          <div className="mt-1.5 flex justify-end">
+          <div className="mt-2 flex justify-end">
             <Link
               to="/redefinir-senha"
-              className="text-xs font-medium text-sky-600 hover:text-sky-500 dark:text-sky-400"
+              className="mono-meta text-[11px] font-medium text-sky-600 hover:text-sky-500 dark:text-sky-400"
             >
               Esqueceu sua senha?
             </Link>
@@ -80,8 +80,11 @@ export function LoginPage() {
         </Button>
 
         <p className="pt-4 text-center text-sm text-slate-600 dark:text-slate-400">
-          Ainda não possui cadastro?{" "}
-          <Link to="/cadastro" className="font-semibold text-sky-600 hover:text-sky-500 dark:text-sky-400">
+          Ainda não possui cadastro?{' '}
+          <Link
+            to="/cadastro"
+            className="font-semibold text-sky-600 hover:text-sky-500 dark:text-sky-400"
+          >
             Criar conta
           </Link>
         </p>
