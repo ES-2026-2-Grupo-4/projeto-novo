@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { MODALIDADE_LABELS, type Time } from "../../../domain/sports.types";
 
 interface TeamCardProps {
@@ -17,8 +17,22 @@ function formatShortDate(isoDate?: string): string {
 }
 
 export function TeamCard({ team, athletesCount, staffCount, managerName, onDeleteRequest }: TeamCardProps) {
+  const navigate = useNavigate();
+
   return (
-    <article className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs transition-all hover:border-sky-300 dark:border-slate-800 dark:bg-slate-900/90 dark:hover:border-slate-700 flex flex-col justify-between">
+    <article
+      role="link"
+      tabIndex={0}
+      onClick={() => navigate(`/times/${team.id}`)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          navigate(`/times/${team.id}`);
+        }
+      }}
+      className="group cursor-pointer rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs transition-all hover:border-sky-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-sky-500/40 flex flex-col justify-between"
+    >
+      {" "}
       {/* Cabeçalho do Card */}
       <div>
         <div className="flex items-start justify-between gap-3">
@@ -29,7 +43,9 @@ export function TeamCard({ team, athletesCount, staffCount, managerName, onDelet
             </div>
 
             <div className="min-w-0">
-              <h3 className="truncate text-base font-bold tracking-tight text-slate-900 dark:text-white">{team.nome}</h3>
+              <h3 className="truncate text-base font-bold tracking-tight text-slate-900 dark:text-white">
+                {team.nome}
+              </h3>
               <p className="mono-meta text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
                 {team.sigla} • Criado em {formatShortDate(team.createdAt)}
               </p>
@@ -50,7 +66,10 @@ export function TeamCard({ team, athletesCount, staffCount, managerName, onDelet
 
             <button
               type="button"
-              onClick={() => onDeleteRequest(team)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onDeleteRequest(team);
+              }}
               title="Excluir equipe"
               aria-label={`Excluir equipe ${team.nome}`}
               className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:text-slate-500 dark:hover:bg-red-950/50 dark:hover:text-red-400"
@@ -84,12 +103,17 @@ export function TeamCard({ team, athletesCount, staffCount, managerName, onDelet
           </div>
         </dl>
       </div>
-
       {/* Rodapé do Card */}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-3.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
           <span className="inline-flex items-center gap-1.5">
-            <svg className="h-4 w-4 text-sky-600 dark:text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <svg
+              className="h-4 w-4 text-sky-600 dark:text-sky-400"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -104,7 +128,13 @@ export function TeamCard({ team, athletesCount, staffCount, managerName, onDelet
           <span className="text-slate-300 dark:text-slate-700">•</span>
 
           <span className="inline-flex items-center gap-1.5">
-            <svg className="h-4 w-4 text-sky-600 dark:text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <svg
+              className="h-4 w-4 text-sky-600 dark:text-sky-400"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -117,7 +147,8 @@ export function TeamCard({ team, athletesCount, staffCount, managerName, onDelet
 
         <Link
           to={`/atletas/novo?teamId=${encodeURIComponent(team.id)}`}
-          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-3.5 py-1.5 text-xs font-semibold text-slate-800 transition-colors hover:border-sky-400 hover:bg-sky-50 hover:text-sky-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-sky-500/50 dark:hover:bg-sky-500/10 dark:hover:text-sky-300"
+          onClick={(e) => e.stopPropagation()}
+          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 transition-colors hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-sky-500/40 dark:hover:bg-sky-500/10 dark:hover:text-sky-300"
         >
           <span>+ Atleta</span>
         </Link>

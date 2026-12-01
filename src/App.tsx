@@ -4,6 +4,10 @@ import { ThemeProvider } from "./application/contexts/ThemeContext";
 import { CreateAthletePage } from "./presentation/pages/CreateAthletePage";
 import { CreateTeamPage } from "./presentation/pages/CreateTeamPage";
 import { CreateStaffPage } from "./presentation/pages/CreateStaffPage";
+import { ChampionshipDetailsPage } from "./presentation/pages/ChampionshipDetailsPage";
+import { CreateChampionshipPage } from "./presentation/pages/CreateChampionshipPage";
+import { TeamChampionshipRegistrationPage } from "./presentation/pages/TeamChampionshipRegistrationPage";
+import { TeamDetailsPage } from "./presentation/pages/TeamDetailsPage";
 import { DashboardPage } from "./presentation/pages/DashboardPage";
 import { ForgotPasswordPage } from "./presentation/pages/ForgotPasswordPage";
 import { LoginPage } from "./presentation/pages/LoginPage";
@@ -29,6 +33,10 @@ export function App() {
               <Route path="/times/novo" element={<CreateTeamPage />} />
               <Route path="/atletas/novo" element={<CreateAthletePage />} />
               <Route path="/staff/novo" element={<CreateStaffPage />} />
+              <Route path="/campeonatos/novo" element={<CreateChampionshipPage />} />
+              <Route path="/campeonatos/:id" element={<ChampionshipDetailsPage />} />
+              <Route path="/times/:id" element={<TeamDetailsPage />} />
+              <Route path="/times/:id/inscrever" element={<TeamChampionshipRegistrationPage />} />
             </Route>
 
             {/* Fallback */}
