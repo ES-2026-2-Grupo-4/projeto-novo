@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, /*useNavigate,*/ useParams, useSearchParams } from "react-router";
 import { useAuth } from "../../application/contexts/AuthContext";
 import { managerService } from "../../application/services/managerService";
 import { organizerService } from "../../application/services/organizerService";
@@ -37,7 +37,7 @@ export function TeamDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
   const registrationId = searchParams.get("registrationId");
-  const navigate = useNavigate();
+  //const navigate = useNavigate();
   const { user } = useAuth();
 
   const [team, setTeam] = useState<Time | null>(null);
