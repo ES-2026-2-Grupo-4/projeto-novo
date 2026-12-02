@@ -16,6 +16,7 @@ import com.esproject4.arenaufcg.DTO.FormacoesResponseDTO;
 import com.esproject4.arenaufcg.Model.Escalacao;
 import com.esproject4.arenaufcg.Model.Modalidade;
 import com.esproject4.arenaufcg.Service.FormacaoTaticaService;
+import com.esproject4.arenaufcg.Service.MontadorEscalacao;
 
 
 import jakarta.validation.Valid;
@@ -28,6 +29,7 @@ public class FormacaoTaticaController {
 
     private final FormacaoTaticaService service;
     private final UsuarioAutenticado usuarioAutenticado;
+    private final MontadorEscalacao montadorEscalacao;
 
     @PutMapping("/matches/{matchId}/lineups/{teamId}/formation")
     public EscalacaoResponseDTO definirFormacao(@PathVariable UUID matchId,
@@ -36,7 +38,7 @@ public class FormacaoTaticaController {
                                                 @RequestHeader("Authorization") String authorization) {
         UUID usuarioId = usuarioAutenticado.exigir(authorization);
         Escalacao escalacao = service.definirFormacao(matchId, teamId, dto.formacao(), usuarioId);
-        return EscalacaoResponseDTO.de(escalacao);
+        return montadorEscalacao.montar(escalacao);
     }
 
     @GetMapping("/modalities/{modality}/formations")
