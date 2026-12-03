@@ -1,0 +1,32 @@
+package com.esproject4.arenaufcg.Service;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Component;
+
+import com.esproject4.arenaufcg.DTO.EscalacaoResponseDTO;
+import com.esproject4.arenaufcg.Model.Atleta;
+import com.esproject4.arenaufcg.Model.AtletaEscalado;
+import com.esproject4.arenaufcg.Model.Escalacao;
+import com.esproject4.arenaufcg.Repository.AtletaRepository;
+
+import lombok.RequiredArgsConstructor;
+
+// Monta o EscalacaoResponseDTO buscando nome e idade dos atletas (T06) numa consulta só.
+@Component
+@RequiredArgsConstructor
+public class MontadorEscalacao {
+
+    private final AtletaRepository atletaRepository;
+
+    public EscalacaoResponseDTO montar(Escalacao escalacao) {
+        List<UUID> ids = escalacao.getAtletas().stream().map(AtletaEscalado::getAtletaId).toList();
+        Map<UUID, Atleta> atletasPorId = atletaRepository.findAllById(ids).stream()
+                .collect(Collectors.toMap(Atleta::getId, Function.identity()));
+        return EscalacaoResponseDTO.de(escalacao, atletasPorId);
+    }
+}
