@@ -1,5 +1,7 @@
 package com.esproject4.arenaufcg.Service;
 
+import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -22,11 +24,17 @@ import lombok.RequiredArgsConstructor;
 public class MontadorEscalacao {
 
     private final AtletaRepository atletaRepository;
+    private final Clock clock;
 
     public EscalacaoResponseDTO montar(Escalacao escalacao) {
         List<UUID> ids = escalacao.getAtletas().stream().map(AtletaEscalado::getAtletaId).toList();
         Map<UUID, Atleta> atletasPorId = atletaRepository.findAllById(ids).stream()
                 .collect(Collectors.toMap(Atleta::getId, Function.identity()));
-        return EscalacaoResponseDTO.de(escalacao, atletasPorId);
+        return EscalacaoResponseDTO.de(escalacao, atletasPorId, OffsetDateTime.now(clock));
+    }
+
+    // null quando o time ainda não montou a escalação (usado na HU-17).
+    public EscalacaoResponseDTO montarOuNulo(Escalacao escalacao) {
+        return escalacao == null ? null : montar(escalacao);
     }
 }

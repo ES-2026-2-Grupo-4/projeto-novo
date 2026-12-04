@@ -50,7 +50,7 @@ public class FormacaoTaticaService {
         int titulares = escalacao.contarTitulares();
         if (titulares >= regra.getTitulares()
                 && titulares != regra.titularesDaFormacao(formacao)) {
-            throw new RegraNegocioException(HttpStatus.UNPROCESSABLE_ENTITY,
+            throw new RegraNegocioException(HttpStatus.UNPROCESSABLE_CONTENT,
                     "FORMACAO_INCOMPATIVEL", "A formação não bate com o número de titulares.");
         }
 

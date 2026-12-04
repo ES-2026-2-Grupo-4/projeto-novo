@@ -20,9 +20,9 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
-// PROVISÓRIO (T08): versão mínima da Partida para a escalação funcionar.
-// Quando a T07 entregar a Partida oficial, esta classe é substituída pela dela
-// (manter os nomes: getMandante, getVisitante, getDataHora, getStatus, participa).
+// Partida: criada na T08. A T07 ESTENDE esta classe (fase, rodada, chaveamento, agendamento)
+// sem renomear getMandante, getVisitante, getDataHora, getStatus, getArbitroId,
+// participa, definirLocal e definirArbitro.
 @Entity
 @Table(name = "matches")
 public class Partida {
@@ -48,6 +48,10 @@ public class Partida {
 
     @Column(name = "venue_id")
     private UUID localId;
+
+    // Árbitro da partida (usuário com perfil ARBITRO). Fica nulo até ser designado (T07).
+    @Column(name = "referee_id")
+    private UUID arbitroId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
@@ -81,23 +85,35 @@ public class Partida {
         this.status = StatusPartida.AGENDADA;
     }
 
-	// Define o local de mando desta partida (HU-16). Só pode mudar enquanto a partida
-	// está AGENDADA — depois de começar/encerrar/cancelar, o local está congelado.
-	// Não valida se o local pertence ao campeonato: isso é papel do MandoService
-	// (que tem acesso ao Campeonato.getLocais).
-	public void definirLocal(UUID localId) {
-		if (localId == null) {
-			throw dadosInvalidos("O local é obrigatório.");
-		}
-		if (status != StatusPartida.AGENDADA) {
-			throw new RegraNegocioException(
-					HttpStatus.CONFLICT,
-					"PARTIDA_NAO_EDITAVEL",
-					"O local só pode ser definido enquanto a partida está agendada."
-					);
-		}
-		this.localId = localId;
-	}
+    // Define o local de mando desta partida (HU-16). Só pode mudar enquanto a partida
+    // está AGENDADA; depois de começar, encerrar ou cancelar, o local fica congelado.
+    // Se o local pertence ao campeonato é o MandoService que confere (Campeonato.getLocais).
+    public void definirLocal(UUID localId) {
+        if (localId == null) {
+            throw dadosInvalidos("O local é obrigatório.");
+        }
+        exigirAgendada("O local só pode ser definido enquanto a partida está agendada.");
+        this.localId = localId;
+    }
+
+    // Guarda o árbitro da partida. As regras da designação (só o organizador,
+    // usuário com perfil ARBITRO) ficam no service da T07.
+    public void definirArbitro(UUID arbitroId) {
+        exigirAgendada("O árbitro só pode ser definido enquanto a partida está agendada.");
+        this.arbitroId = arbitroId;
+    }
+
+    // true a partir do horário da partida ou se ela já saiu de AGENDADA.
+    // É o momento em que as escalações fecham e ficam públicas.
+    public boolean jaComecou(OffsetDateTime agora) {
+        return status != StatusPartida.AGENDADA || !agora.isBefore(dataHora);
+    }
+
+    private void exigirAgendada(String mensagem) {
+        if (status != StatusPartida.AGENDADA) {
+            throw new RegraNegocioException(HttpStatus.CONFLICT, "PARTIDA_NAO_EDITAVEL", mensagem);
+        }
+    }
 
     // true se o time é o mandante ou o visitante desta partida.
     public boolean participa(UUID timeId) {
@@ -138,6 +154,10 @@ public class Partida {
 
     public UUID getLocalId() {
         return localId;
+    }
+
+    public UUID getArbitroId() {
+        return arbitroId;
     }
 
     public StatusPartida getStatus() {

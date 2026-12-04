@@ -89,8 +89,7 @@ public class Escalacao {
 
     // Fecha no horário da partida (inclusive) ou se a partida já saiu de AGENDADA.
     public boolean estaFechada(OffsetDateTime agora) {
-        return partida.getStatus() != StatusPartida.AGENDADA
-                || !agora.isBefore(partida.getDataHora());
+        return partida.jaComecou(agora);
     }
 
     // Use no começo de todo método que altera a escalação.
@@ -160,14 +159,11 @@ public class Escalacao {
     // =====================================================================
 
     public void definirFormacao(String formacao, OffsetDateTime agora) {
-         if (estaFechada(agora)) {
-        throw new RegraNegocioException(HttpStatus.CONFLICT,
-                "ESCALACAO_FECHADA", "A escalação desta partida já está fechada.");
-        }
+        exigirAberta(agora);
         RegraModalidade regra = RegraModalidade.de(time.getModalidade());
         if (formacao == null || !regra.getFormacoes().contains(formacao)) {
-            throw new RegraNegocioException(HttpStatus.UNPROCESSABLE_ENTITY,
-                "FORMACAO_INVALIDA", "Formação não aceita para esta modalidade.");
+            throw new RegraNegocioException(HttpStatus.UNPROCESSABLE_CONTENT,
+                    "FORMACAO_INVALIDA", "Formação não aceita para esta modalidade.");
         }
         this.formacao = formacao;
     }
