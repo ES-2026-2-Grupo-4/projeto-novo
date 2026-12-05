@@ -28,5 +28,8 @@ public interface InscricaoRepository extends JpaRepository<Inscricao, UUID>{
 
     Optional<Inscricao> findByCampeonatoIdAndTimeIdAndStatus(UUID campeonatoId, UUID timeId, StatusInscricao status);
 
+    // T07: todas as inscrições de um status, sem paginação (os times aprovados para gerar as partidas).
+    List<Inscricao> findAllByCampeonatoIdAndStatus(UUID campeonatoId, StatusInscricao status);
+
 
 }
