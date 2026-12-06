@@ -44,6 +44,11 @@ public class Atleta {
     @Column(name = "active", nullable = false)
     private boolean ativo;
 
+    // Lesão marcada pelo dirigente (T15). Vale em qualquer campeonato até ser desmarcada.
+    @ColumnDefault("false")
+    @Column(name = "injured", nullable = false)
+    private boolean lesionado;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime criadoEm;
@@ -83,6 +88,10 @@ public class Atleta {
 
     public void remover() {
         this.ativo = false;
+    }
+
+    public void marcarLesao(boolean lesionado) {
+        this.lesionado = lesionado;
     }
 
     public boolean pertenceAoTime(UUID timeId) {
@@ -140,6 +149,10 @@ public class Atleta {
 
     public boolean isAtivo() {
         return ativo;
+    }
+
+    public boolean isLesionado() {
+        return lesionado;
     }
 
     public OffsetDateTime getCriadoEm() {
