@@ -14,6 +14,7 @@ import { LoginPage } from "./presentation/pages/LoginPage";
 import { RegisterPage } from "./presentation/pages/RegisterPage";
 import { VerifyAccountPage } from "./presentation/pages/VerifyAccountPage";
 import { ProtectedRoute } from "./presentation/routes/ProtectedRoute";
+import { LandingPage } from "./presentation/pages/LandingPage";
 
 export function App() {
   return (
@@ -21,6 +22,9 @@ export function App() {
       <AuthProvider>
         <BrowserRouter>
           <Routes>
+            {/* Nova página padrão disponível de forma pública */}
+            <Route path="/" element={<LandingPage />} />
+
             {/* Rotas Públicas */}
             <Route path="/login" element={<LoginPage />} />
             <Route path="/cadastro" element={<RegisterPage />} />
@@ -40,7 +44,7 @@ export function App() {
             </Route>
 
             {/* Fallback */}
-            <Route path="*" element={<Navigate to="/login" replace />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>
       </AuthProvider>

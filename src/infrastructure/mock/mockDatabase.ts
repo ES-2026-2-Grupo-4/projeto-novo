@@ -42,6 +42,11 @@ interface MockStore {
   matches: Partida[];
 }
 
+export interface PublicChampionshipSummary {
+  championship: Campeonato;
+  competition: CompeticaoCampeonato;
+}
+
 const DEFAULT_STORE: MockStore = {
   users: [
     {
@@ -1249,5 +1254,25 @@ export const mockDatabase = {
       classificacao,
       partidas: matches,
     };
+  },
+
+  async listPublicActiveChampionships(): Promise<PublicChampionshipSummary[]> {
+    await delay(250);
+    const store = readStore();
+    const activeChampionships = store.championships
+      .filter((c) => c.ativo && (c.status === "EM_ANDAMENTO" || c.status === "INSCRICOES_ABERTAS"))
+      .sort((a, b) => new Date(b.criadoEm!).getTime() - new Date(a.criadoEm!).getTime());
+
+    return activeChampionships.map((championship) => {
+      const matches = store.matches.filter((m) => m.campeonatoId === championship.id);
+      const classificacao = buildStandingsFromMatches(matches);
+      return {
+        championship,
+        competition: {
+          classificacao,
+          partidas: matches,
+        },
+      };
+    });
   },
 };
