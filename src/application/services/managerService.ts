@@ -73,4 +73,11 @@ export const managerService = {
       requiresAuth: true,
     });
   },
+
+  async listMyRegistrations(): Promise<InscricaoCampeonato[]> {
+    if (USE_MOCK) return mockDatabase.listManagerRegistrations();
+    return apiClient.get<InscricaoCampeonato[]>("/championships/registrations/my", {
+      requiresAuth: true,
+    });
+  },
 };

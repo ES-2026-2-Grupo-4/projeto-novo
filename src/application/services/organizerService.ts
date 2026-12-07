@@ -1,4 +1,10 @@
-import type { Campeonato, CreateCampeonatoDTO, CreateLocalDTO, InscricaoCampeonato } from "../../domain/sports.types";
+import type {
+  Campeonato,
+  CompeticaoCampeonato,
+  CreateCampeonatoDTO,
+  CreateLocalDTO,
+  InscricaoCampeonato,
+} from "../../domain/sports.types";
 import { apiClient } from "../../infrastructure/http/apiClient";
 import { mockDatabase } from "../../infrastructure/mock/mockDatabase";
 
@@ -53,5 +59,12 @@ export const organizerService = {
       { status: decision, motivoRecusa },
       { requiresAuth: true },
     );
+  },
+  
+  async getChampionshipCompetition(championshipId: string): Promise<CompeticaoCampeonato> {
+    if (USE_MOCK) return mockDatabase.getChampionshipCompetition(championshipId);
+    return apiClient.get<CompeticaoCampeonato>(`/championships/${championshipId}/competition`, {
+      requiresAuth: true,
+    });
   },
 };

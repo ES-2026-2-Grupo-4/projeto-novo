@@ -6,12 +6,16 @@ import {
   MODALIDADE_LABELS,
   STATUS_CAMPEONATO_LABELS,
   type Campeonato,
+  type CompeticaoCampeonato,
   type CreateLocalDTO,
   type InscricaoCampeonato,
 } from "../../domain/sports.types";
+import { ChampionshipCompetitionSection } from "../components/dashboard/ChampionshipCompetitionSection";
 import { DashboardLayout } from "../components/dashboard/DashboardLayout";
 import { VenuesDynamicList } from "../components/dashboard/VenuesDynamicList";
 import { Button } from "../components/ui/Button";
+
+type ChampionshipViewTab = "CLASSIFICACAO" | "EQUIPES_LOCAIS";
 
 function formatDateBR(isoDate: string): string {
   const [year, month, day] = isoDate.split("-");
@@ -23,6 +27,12 @@ export function ChampionshipDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const [championship, setChampionship] = useState<Campeonato | null>(null);
   const [approvedTeams, setApprovedTeams] = useState<InscricaoCampeonato[]>([]);
+  const [competition, setCompetition] = useState<CompeticaoCampeonato>({
+    classificacao: [],
+    partidas: [],
+  });
+  const [activeTab, setActiveTab] = useState<ChampionshipViewTab>("CLASSIFICACAO");
+
   const [draftVenues, setDraftVenues] = useState<CreateLocalDTO[]>([]);
   const [hasUnsavedVenues, setHasUnsavedVenues] = useState(false);
 
@@ -42,13 +52,15 @@ export function ChampionshipDetailsPage() {
       }
 
       try {
-        const [data, approved] = await Promise.all([
+        const [data, approved, compData] = await Promise.all([
           organizerService.getChampionshipById(id),
           organizerService.listApprovedTeams(id),
+          organizerService.getChampionshipCompetition(id),
         ]);
         if (isMounted) {
           setChampionship(data);
           setApprovedTeams(approved);
+          setCompetition(compData);
           setDraftVenues(
             data.locais.map((l) => ({
               nome: l.nome,
@@ -96,9 +108,10 @@ export function ChampionshipDetailsPage() {
     }
   }
 
-  const formatLabel = championship
-    ? (FORMATO_DISPUTA_OPTIONS.find((f) => f.value === championship.formato)?.title ?? championship.formato)
-    : "";
+  const formatLabel = championship ? (FORMATO_DISPUTA_OPTIONS.find((f) => f.value === championship.formato)?.title ?? championship.formato) : "";
+
+  const primaryTabLabel =
+    championship?.formato === "MATA_MATA" ? "Chaveamento & Partidas" : championship?.formato === "GRUPOS_E_MATA_MATA" ? "Classificação & Chaveamento" : "Tabela de Classificação";
 
   return (
     <DashboardLayout
@@ -135,9 +148,7 @@ export function ChampionshipDetailsPage() {
                 </span>
               </div>
 
-              <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                {championship.nome}
-              </h2>
+              <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{championship.nome}</h2>
 
               <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                 {championship.descricao || "Nenhuma descrição adicional informada para este torneio."}
@@ -169,92 +180,126 @@ export function ChampionshipDetailsPage() {
               </div>
             </section>
 
-            {/* Equipes Inscritas Homologadas */}
-            <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-4">
-              <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-4 dark:border-slate-800">
-                <div>
-                  <span className="mono-meta text-[10px] font-semibold text-sky-600 dark:text-sky-400">
-                    Participantes Confirmados
+            {/* Seção Principal em Abas (Padrão Dashboard) */}
+            <section className="rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900 overflow-hidden">
+              <div
+                role="tablist"
+                aria-label="Visualizações do campeonato"
+                className="flex flex-col sm:flex-row border-b border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/40"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "CLASSIFICACAO"}
+                  onClick={() => setActiveTab("CLASSIFICACAO")}
+                  className={`flex items-center justify-between sm:justify-center gap-2 px-5 py-3.5 text-sm font-semibold border-b-2 transition-colors ${
+                    activeTab === "CLASSIFICACAO"
+                      ? "border-sky-600 bg-white text-sky-600 dark:border-sky-400 dark:bg-slate-900 dark:text-sky-400"
+                      : "border-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-900/40"
+                  }`}
+                >
+                  <span>{primaryTabLabel}</span>
+                  <span className="rounded-full bg-slate-200/80 px-2 py-0.5 mono-meta text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                    {competition.partidas.length} jogos
                   </span>
-                  <h3 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-                    Equipes Inscritas ({approvedTeams.length}/{championship.maxTimes})
-                  </h3>
-                </div>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "EQUIPES_LOCAIS"}
+                  onClick={() => setActiveTab("EQUIPES_LOCAIS")}
+                  className={`flex items-center justify-between sm:justify-center gap-2 px-5 py-3.5 text-sm font-semibold border-b-2 transition-colors ${
+                    activeTab === "EQUIPES_LOCAIS"
+                      ? "border-sky-600 bg-white text-sky-600 dark:border-sky-400 dark:bg-slate-900 dark:text-sky-400"
+                      : "border-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-900/40"
+                  }`}
+                >
+                  <span>Equipes & Locais</span>
+                  <span className="rounded-full bg-slate-200/80 px-2 py-0.5 mono-meta text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                    {approvedTeams.length}
+                  </span>
+                </button>
               </div>
 
-              {approvedTeams.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-6 text-center dark:border-slate-800 dark:bg-slate-950/40">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Nenhuma equipe homologada diretamente pelo painel até o momento.
-                  </p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {approvedTeams.map((reg) => (
-                    <Link
-                      key={reg.id}
-                      to={`/times/${reg.timeId}`}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 transition-colors hover:border-sky-300 hover:bg-sky-50/40 dark:border-slate-800 dark:bg-slate-950/40 dark:hover:border-sky-500/40"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-600 font-mono text-xs font-bold text-white dark:bg-sky-500 dark:text-slate-950">
-                          {reg.timeSigla.slice(0, 4)}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
-                            {reg.timeNome}
-                          </p>
-                          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                            Dirigente: {reg.dirigenteNome}
-                          </p>
+              <div role="tabpanel" className="p-5 sm:p-6">
+                {activeTab === "CLASSIFICACAO" && <ChampionshipCompetitionSection formato={championship.formato} competition={competition} />}
+
+                {activeTab === "EQUIPES_LOCAIS" && (
+                  <div className="space-y-8">
+                    {/* Equipes Inscritas Homologadas */}
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-4 dark:border-slate-800">
+                        <div>
+                          <span className="mono-meta text-[10px] font-semibold text-sky-600 dark:text-sky-400">Participantes Confirmados</span>
+                          <h3 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+                            Equipes Inscritas ({approvedTeams.length}/{championship.maxTimes})
+                          </h3>
                         </div>
                       </div>
-                      <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 mono-meta text-[9px] font-bold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400">
-                        Confirmada
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </section>
 
-            {/* Gerenciamento Dinâmico de Locais */}
-            <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
-                <div>
-                  <span className="mono-meta text-[10px] font-semibold text-sky-600 dark:text-sky-400">
-                    Infraestrutura Esportiva
-                  </span>
-                  <h3 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-                    Locais Vinculados ao Campeonato
-                  </h3>
-                </div>
+                      {approvedTeams.length === 0 ? (
+                        <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-6 text-center dark:border-slate-800 dark:bg-slate-950/40">
+                          <p className="text-xs text-slate-500 dark:text-slate-400">Nenhuma equipe homologada diretamente pelo painel até o momento.</p>
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {approvedTeams.map((reg) => (
+                            <Link
+                              key={reg.id}
+                              to={`/times/${reg.timeId}`}
+                              className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 transition-colors hover:border-sky-300 hover:bg-sky-50/40 dark:border-slate-800 dark:bg-slate-950/40 dark:hover:border-sky-500/40"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-600 font-mono text-xs font-bold text-white dark:bg-sky-500 dark:text-slate-950">
+                                  {reg.timeSigla.slice(0, 4)}
+                                </span>
+                                <div className="min-w-0">
+                                  <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{reg.timeNome}</p>
+                                  <p className="truncate text-xs text-slate-500 dark:text-slate-400">Dirigente: {reg.dirigenteNome}</p>
+                                </div>
+                              </div>
+                              <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 mono-meta text-[9px] font-bold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400">
+                                Confirmada
+                              </span>
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </div>
 
-                {hasUnsavedVenues && (
-                  <Button
-                    type="button"
-                    isLoading={isSavingVenues}
-                    onClick={handleSaveVenues}
-                    className="px-4 py-2 text-xs"
-                  >
-                    Salvar Alterações nos Locais
-                  </Button>
+                    {/* Gerenciamento Dinâmico de Locais */}
+                    <div className="space-y-5 pt-6 border-t border-slate-100 dark:border-slate-800">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                          <span className="mono-meta text-[10px] font-semibold text-sky-600 dark:text-sky-400">Infraestrutura Esportiva</span>
+                          <h3 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">Locais Vinculados ao Campeonato</h3>
+                        </div>
+
+                        {hasUnsavedVenues && (
+                          <Button type="button" isLoading={isSavingVenues} onClick={handleSaveVenues} className="px-4 py-2 text-xs">
+                            Salvar Alterações nos Locais
+                          </Button>
+                        )}
+                      </div>
+
+                      {error && (
+                        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+                          {error}
+                        </div>
+                      )}
+
+                      {feedback && (
+                        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+                          {feedback}
+                        </div>
+                      )}
+
+                      <VenuesDynamicList venues={draftVenues} onChange={handleVenuesChange} disabled={isSavingVenues} />
+                    </div>
+                  </div>
                 )}
               </div>
-
-              {error && (
-                <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
-                  {error}
-                </div>
-              )}
-
-              {feedback && (
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-                  {feedback}
-                </div>
-              )}
-
-              <VenuesDynamicList venues={draftVenues} onChange={handleVenuesChange} disabled={isSavingVenues} />
             </section>
           </div>
 
@@ -272,15 +317,11 @@ export function ChampionshipDetailsPage() {
               </div>
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-slate-500 dark:text-slate-400">Premiação:</dt>
-                <dd className="font-semibold text-slate-800 dark:text-slate-200 text-right">
-                  {championship.premiacao || "Não informada"}
-                </dd>
+                <dd className="font-semibold text-slate-800 dark:text-slate-200 text-right">{championship.premiacao || "Não informada"}</dd>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-slate-500 dark:text-slate-400">Vagas disponíveis:</dt>
-                <dd className="mono-meta font-semibold text-slate-800 dark:text-slate-200">
-                  {Math.max(0, championship.maxTimes - championship.vagasOcupadas)} restantes
-                </dd>
+                <dd className="mono-meta font-semibold text-slate-800 dark:text-slate-200">{Math.max(0, championship.maxTimes - championship.vagasOcupadas)} restantes</dd>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-slate-500 dark:text-slate-400">Locais ativos:</dt>
@@ -288,9 +329,7 @@ export function ChampionshipDetailsPage() {
               </div>
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-slate-500 dark:text-slate-400">Situação cadastral:</dt>
-                <dd className="mono-meta font-semibold text-emerald-600 dark:text-emerald-400">
-                  {championship.ativo ? "Ativo" : "Arquivado"}
-                </dd>
+                <dd className="mono-meta font-semibold text-emerald-600 dark:text-emerald-400">{championship.ativo ? "Ativo" : "Arquivado"}</dd>
               </div>
             </dl>
           </aside>

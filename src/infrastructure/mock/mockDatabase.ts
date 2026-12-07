@@ -10,6 +10,7 @@ import type {
 import type {
   Atleta,
   Campeonato,
+  CompeticaoCampeonato,
   CreateAtletaDTO,
   CreateCampeonatoDTO,
   CreateInscricaoDTO,
@@ -17,8 +18,10 @@ import type {
   CreateMembroStaffDTO,
   CreateTimeDTO,
   InscricaoCampeonato,
+  LinhaClassificacao,
   Local,
   MembroStaff,
+  Partida,
   Time,
 } from "../../domain/sports.types";
 import { HttpError } from "../http/apiClient";
@@ -36,9 +39,8 @@ interface MockStore {
   staff: MembroStaff[];
   championships: Campeonato[];
   registrations: InscricaoCampeonato[];
+  matches: Partida[];
 }
-
-const STORAGE_KEY = "@arena:mock_db_v1";
 
 const DEFAULT_STORE: MockStore = {
   users: [
@@ -78,6 +80,42 @@ const DEFAULT_STORE: MockStore = {
       ativo: true,
       createdAt: "2026-10-18T14:30:00Z",
     },
+    {
+      id: "team-03",
+      nome: "Medicina UFCG Futsal",
+      sigla: "MED",
+      modalidade: "FUTSAL",
+      dirigenteId: "usr-dirigente-01",
+      ativo: true,
+      createdAt: "2026-10-19T11:00:00Z",
+    },
+    {
+      id: "team-04",
+      nome: "Engenharia Mecânica FC",
+      sigla: "EMEC",
+      modalidade: "FUTSAL",
+      dirigenteId: "usr-dirigente-01",
+      ativo: true,
+      createdAt: "2026-10-20T09:15:00Z",
+    },
+    {
+      id: "team-05",
+      nome: "Direito CCJS United",
+      sigla: "DIR",
+      modalidade: "FUTSAL",
+      dirigenteId: "usr-dirigente-01",
+      ativo: true,
+      createdAt: "2026-10-21T16:40:00Z",
+    },
+    {
+      id: "team-06",
+      nome: "Arquitetura & Urbanismo",
+      sigla: "ARQ",
+      modalidade: "FUTSAL",
+      dirigenteId: "usr-dirigente-01",
+      ativo: true,
+      createdAt: "2026-10-22T15:00:00Z",
+    },
   ],
   athletes: [
     {
@@ -104,19 +142,20 @@ const DEFAULT_STORE: MockStore = {
     },
   ],
   championships: [
+    // Caso 1: Híbrido (Fase de Grupos + Mata-Mata)
     {
       id: "champ-01",
-      nome: "Copa UFCG de Futsal 2026.2",
-      descricao: "Torneio universitário oficial entre as atléticas e centros acadêmicos da UFCG.",
+      nome: "Copa UFCG de Futsal 2026.2 (Híbrido)",
+      descricao: "Torneio universitário oficial com fase de grupos classificatória seguida de eliminatórias.",
       premiacao: "Troféu + R$ 1.500,00",
       modalidade: "FUTSAL",
       formato: "GRUPOS_E_MATA_MATA",
-      quantidadeGrupos: 4,
-      maxTimes: 16,
-      vagasOcupadas: 10,
+      quantidadeGrupos: 2,
+      maxTimes: 8,
+      vagasOcupadas: 6,
       numeroMinimo: 1,
       numeroMaximo: 99,
-      status: "INSCRICOES_ABERTAS",
+      status: "EM_ANDAMENTO",
       dataInicio: "2026-12-10",
       dataFim: "2027-01-25",
       organizadorId: "usr-organizador-01",
@@ -133,24 +172,472 @@ const DEFAULT_STORE: MockStore = {
         },
       ],
     },
+    // Caso 2: Pontos Corridos
+    {
+      id: "champ-02",
+      nome: "Liga Acadêmica de Futsal — Pontos Corridos",
+      descricao: "Campeonato em turno único onde todos os times se enfrentam somando pontos corridos.",
+      premiacao: "Medalhas + Troféu Transitório",
+      modalidade: "FUTSAL",
+      formato: "PONTOS_CORRIDOS",
+      maxTimes: 6,
+      vagasOcupadas: 5,
+      numeroMinimo: 1,
+      numeroMaximo: 99,
+      status: "EM_ANDAMENTO",
+      dataInicio: "2026-11-20",
+      dataFim: "2026-12-22",
+      organizadorId: "usr-organizador-01",
+      ativo: true,
+      versao: 1,
+      criadoEm: "2026-11-05T10:00:00Z",
+      locais: [
+        {
+          id: "ven-02",
+          nome: "Quadra Coberta CEEI",
+          endereco: "Campus Sede UFCG - Campina Grande - PB",
+          tipo: "QUADRA",
+          criadoEm: "2026-11-05T10:00:00Z",
+        },
+      ],
+    },
+    // Caso 3: Mata-Mata Puro
+    {
+      id: "champ-03",
+      nome: "Torneio Relâmpago Mata-Mata UFCG",
+      descricao: "Eliminatória simples em jogo único desde as quartas de final até a grande decisão.",
+      premiacao: "Troféu Campeão + Kit Esportivo",
+      modalidade: "FUTSAL",
+      formato: "MATA_MATA",
+      maxTimes: 8,
+      vagasOcupadas: 8,
+      numeroMinimo: 1,
+      numeroMaximo: 99,
+      status: "EM_ANDAMENTO",
+      dataInicio: "2026-12-01",
+      dataFim: "2026-12-18",
+      organizadorId: "usr-organizador-01",
+      ativo: true,
+      versao: 1,
+      criadoEm: "2026-11-18T10:00:00Z",
+      locais: [
+        {
+          id: "ven-03",
+          nome: "Ginásio Poliesportivo da UFCG",
+          endereco: "Rua Aprígio Veloso, 882 - Universitário, Campina Grande - PB",
+          tipo: "GINASIO",
+          criadoEm: "2026-11-18T10:00:00Z",
+        },
+      ],
+    },
   ],
   registrations: [
     {
       id: "reg-01",
       campeonatoId: "champ-01",
-      campeonatoNome: "Copa UFCG de Futsal 2026.2",
+      campeonatoNome: "Copa UFCG de Futsal 2026.2 (Híbrido)",
       campeonatoModalidade: "FUTSAL",
       timeId: "team-01",
       timeNome: "Atlética Computação UFCG",
       timeSigla: "ACOMP",
       dirigenteId: "usr-dirigente-01",
       dirigenteNome: "Carlos Dirigente",
-      status: "PENDENTE",
+      status: "APROVADA",
       observacao: "Elenco completo regularizado para a temporada 2026.2.",
       solicitadoEm: "2026-11-28T14:20:00Z",
+      avaliadoEm: "2026-11-29T09:10:00Z",
+    },
+  ],
+  matches: [
+    // =========================================================================
+    // PARTIDAS DO CAMPEONATO 01 (HÍBRIDO: GRUPOS + MATA-MATA)
+    // =========================================================================
+    // Grupo A
+    {
+      id: "m-c1-ga-1",
+      campeonatoId: "champ-01",
+      fase: "FASE_GRUPOS",
+      grupo: "Grupo A",
+      rodada: 1,
+      timeCasaId: "team-01",
+      timeCasaNome: "Atlética Computação UFCG",
+      timeCasaSigla: "ACOMP",
+      timeVisitanteId: "team-03",
+      timeVisitanteNome: "Medicina UFCG Futsal",
+      timeVisitanteSigla: "MED",
+      placarCasa: 4,
+      placarVisitante: 2,
+      dataHora: "2026-12-10T19:00:00Z",
+      localNome: "Ginásio Poliesportivo da UFCG",
+      status: "FINALIZADA",
+    },
+    {
+      id: "m-c1-ga-2",
+      campeonatoId: "champ-01",
+      fase: "FASE_GRUPOS",
+      grupo: "Grupo A",
+      rodada: 2,
+      timeCasaId: "team-01",
+      timeCasaNome: "Atlética Computação UFCG",
+      timeCasaSigla: "ACOMP",
+      timeVisitanteId: "team-05",
+      timeVisitanteNome: "Direito CCJS United",
+      timeVisitanteSigla: "DIR",
+      placarCasa: 3,
+      placarVisitante: 3,
+      dataHora: "2026-12-12T20:00:00Z",
+      localNome: "Ginásio Poliesportivo da UFCG",
+      status: "FINALIZADA",
+    },
+    {
+      id: "m-c1-ga-3",
+      campeonatoId: "champ-01",
+      fase: "FASE_GRUPOS",
+      grupo: "Grupo A",
+      rodada: 3,
+      timeCasaId: "team-03",
+      timeCasaNome: "Medicina UFCG Futsal",
+      timeCasaSigla: "MED",
+      timeVisitanteId: "team-05",
+      timeVisitanteNome: "Direito CCJS United",
+      timeVisitanteSigla: "DIR",
+      placarCasa: 2,
+      placarVisitante: 1,
+      dataHora: "2026-12-14T19:00:00Z",
+      localNome: "Ginásio Poliesportivo da UFCG",
+      status: "FINALIZADA",
+    },
+    // Grupo B
+    {
+      id: "m-c1-gb-1",
+      campeonatoId: "champ-01",
+      fase: "FASE_GRUPOS",
+      grupo: "Grupo B",
+      rodada: 1,
+      timeCasaId: "team-04",
+      timeCasaNome: "Engenharia Mecânica FC",
+      timeCasaSigla: "EMEC",
+      timeVisitanteId: "team-06",
+      timeVisitanteNome: "Arquitetura & Urbanismo",
+      timeVisitanteSigla: "ARQ",
+      placarCasa: 5,
+      placarVisitante: 1,
+      dataHora: "2026-12-10T20:30:00Z",
+      localNome: "Ginásio Poliesportivo da UFCG",
+      status: "FINALIZADA",
+    },
+    {
+      id: "m-c1-gb-2",
+      campeonatoId: "champ-01",
+      fase: "FASE_GRUPOS",
+      grupo: "Grupo B",
+      rodada: 2,
+      timeCasaId: "team-04",
+      timeCasaNome: "Engenharia Mecânica FC",
+      timeCasaSigla: "EMEC",
+      timeVisitanteId: "team-ext-1",
+      timeVisitanteNome: "Física & Matemática",
+      timeVisitanteSigla: "FIS",
+      placarCasa: 2,
+      placarVisitante: 0,
+      dataHora: "2026-12-12T21:15:00Z",
+      localNome: "Ginásio Poliesportivo da UFCG",
+      status: "FINALIZADA",
+    },
+    {
+      id: "m-c1-gb-3",
+      campeonatoId: "champ-01",
+      fase: "FASE_GRUPOS",
+      grupo: "Grupo B",
+      rodada: 3,
+      timeCasaId: "team-06",
+      timeCasaNome: "Arquitetura & Urbanismo",
+      timeCasaSigla: "ARQ",
+      timeVisitanteId: "team-ext-1",
+      timeVisitanteNome: "Física & Matemática",
+      timeVisitanteSigla: "FIS",
+      placarCasa: 1,
+      placarVisitante: 2,
+      dataHora: "2026-12-14T20:30:00Z",
+      localNome: "Ginásio Poliesportivo da UFCG",
+      status: "FINALIZADA",
+    },
+    // Fase Mata-Mata do Campeonato Híbrido (Semifinais + Final)
+    {
+      id: "m-c1-sf-1",
+      campeonatoId: "champ-01",
+      fase: "SEMIFINAL",
+      ordemChave: 1,
+      timeCasaId: "team-01",
+      timeCasaNome: "Atlética Computação UFCG",
+      timeCasaSigla: "ACOMP",
+      timeVisitanteId: "team-ext-1",
+      timeVisitanteNome: "Física & Matemática",
+      timeVisitanteSigla: "FIS",
+      placarCasa: 3,
+      placarVisitante: 1,
+      dataHora: "2027-01-18T19:30:00Z",
+      localNome: "Ginásio Poliesportivo da UFCG",
+      status: "FINALIZADA",
+    },
+    {
+      id: "m-c1-sf-2",
+      campeonatoId: "champ-01",
+      fase: "SEMIFINAL",
+      ordemChave: 2,
+      timeCasaId: "team-04",
+      timeCasaNome: "Engenharia Mecânica FC",
+      timeCasaSigla: "EMEC",
+      timeVisitanteId: "team-03",
+      timeVisitanteNome: "Medicina UFCG Futsal",
+      timeVisitanteSigla: "MED",
+      placarCasa: 2,
+      placarVisitante: 4,
+      dataHora: "2027-01-18T21:00:00Z",
+      localNome: "Ginásio Poliesportivo da UFCG",
+      status: "FINALIZADA",
+    },
+    {
+      id: "m-c1-fin-1",
+      campeonatoId: "champ-01",
+      fase: "FINAL",
+      ordemChave: 1,
+      timeCasaId: "team-01",
+      timeCasaNome: "Atlética Computação UFCG",
+      timeCasaSigla: "ACOMP",
+      timeVisitanteId: "team-03",
+      timeVisitanteNome: "Medicina UFCG Futsal",
+      timeVisitanteSigla: "MED",
+      dataHora: "2027-01-25T20:00:00Z",
+      localNome: "Ginásio Poliesportivo da UFCG",
+      status: "AGENDADA",
+    },
+
+    // =========================================================================
+    // PARTIDAS DO CAMPEONATO 02 (PONTOS CORRIDOS)
+    // =========================================================================
+    {
+      id: "m-c2-1",
+      campeonatoId: "champ-02",
+      fase: "PONTOS_CORRIDOS",
+      rodada: 1,
+      timeCasaId: "team-01",
+      timeCasaNome: "Atlética Computação UFCG",
+      timeCasaSigla: "ACOMP",
+      timeVisitanteId: "team-04",
+      timeVisitanteNome: "Engenharia Mecânica FC",
+      timeVisitanteSigla: "EMEC",
+      placarCasa: 4,
+      placarVisitante: 1,
+      dataHora: "2026-11-20T19:00:00Z",
+      localNome: "Quadra Coberta CEEI",
+      status: "FINALIZADA",
+    },
+    {
+      id: "m-c2-2",
+      campeonatoId: "champ-02",
+      fase: "PONTOS_CORRIDOS",
+      rodada: 1,
+      timeCasaId: "team-03",
+      timeCasaNome: "Medicina UFCG Futsal",
+      timeCasaSigla: "MED",
+      timeVisitanteId: "team-05",
+      timeVisitanteNome: "Direito CCJS United",
+      timeVisitanteSigla: "DIR",
+      placarCasa: 2,
+      placarVisitante: 2,
+      dataHora: "2026-11-20T20:30:00Z",
+      localNome: "Quadra Coberta CEEI",
+      status: "FINALIZADA",
+    },
+    {
+      id: "m-c2-3",
+      campeonatoId: "champ-02",
+      fase: "PONTOS_CORRIDOS",
+      rodada: 2,
+      timeCasaId: "team-01",
+      timeCasaNome: "Atlética Computação UFCG",
+      timeCasaSigla: "ACOMP",
+      timeVisitanteId: "team-03",
+      timeVisitanteNome: "Medicina UFCG Futsal",
+      timeVisitanteSigla: "MED",
+      placarCasa: 3,
+      placarVisitante: 1,
+      dataHora: "2026-11-25T19:00:00Z",
+      localNome: "Quadra Coberta CEEI",
+      status: "FINALIZADA",
+    },
+    {
+      id: "m-c2-4",
+      campeonatoId: "champ-02",
+      fase: "PONTOS_CORRIDOS",
+      rodada: 2,
+      timeCasaId: "team-06",
+      timeCasaNome: "Arquitetura & Urbanismo",
+      timeCasaSigla: "ARQ",
+      timeVisitanteId: "team-04",
+      timeVisitanteNome: "Engenharia Mecânica FC",
+      timeVisitanteSigla: "EMEC",
+      placarCasa: 1,
+      placarVisitante: 3,
+      dataHora: "2026-11-25T20:30:00Z",
+      localNome: "Quadra Coberta CEEI",
+      status: "FINALIZADA",
+    },
+    {
+      id: "m-c2-5",
+      campeonatoId: "champ-02",
+      fase: "PONTOS_CORRIDOS",
+      rodada: 3,
+      timeCasaId: "team-05",
+      timeCasaNome: "Direito CCJS United",
+      timeCasaSigla: "DIR",
+      timeVisitanteId: "team-06",
+      timeVisitanteNome: "Arquitetura & Urbanismo",
+      timeVisitanteSigla: "ARQ",
+      placarCasa: 4,
+      placarVisitante: 2,
+      dataHora: "2026-12-01T19:30:00Z",
+      localNome: "Quadra Coberta CEEI",
+      status: "FINALIZADA",
+    },
+    {
+      id: "m-c2-6",
+      campeonatoId: "champ-02",
+      fase: "PONTOS_CORRIDOS",
+      rodada: 3,
+      timeCasaId: "team-01",
+      timeCasaNome: "Atlética Computação UFCG",
+      timeCasaSigla: "ACOMP",
+      timeVisitanteId: "team-05",
+      timeVisitanteNome: "Direito CCJS United",
+      timeVisitanteSigla: "DIR",
+      dataHora: "2026-12-12T19:30:00Z",
+      localNome: "Quadra Coberta CEEI",
+      status: "AGENDADA",
+    },
+
+    // =========================================================================
+    // PARTIDAS DO CAMPEONATO 03 (MATA-MATA PURO: QUARTAS -> SEMIFINAL -> FINAL)
+    // =========================================================================
+    {
+      id: "m-c3-qf-1",
+      campeonatoId: "champ-03",
+      fase: "QUARTAS",
+      ordemChave: 1,
+      timeCasaId: "team-01",
+      timeCasaNome: "Atlética Computação UFCG",
+      timeCasaSigla: "ACOMP",
+      timeVisitanteId: "team-06",
+      timeVisitanteNome: "Arquitetura & Urbanismo",
+      timeVisitanteSigla: "ARQ",
+      placarCasa: 5,
+      placarVisitante: 2,
+      dataHora: "2026-12-01T18:30:00Z",
+      localNome: "Ginásio Poliesportivo da UFCG",
+      status: "FINALIZADA",
+    },
+    {
+      id: "m-c3-qf-2",
+      campeonatoId: "champ-03",
+      fase: "QUARTAS",
+      ordemChave: 2,
+      timeCasaId: "team-05",
+      timeCasaNome: "Direito CCJS United",
+      timeCasaSigla: "DIR",
+      timeVisitanteId: "team-ext-2",
+      timeVisitanteNome: "Administração UFCG",
+      timeVisitanteSigla: "ADM",
+      placarCasa: 2,
+      placarVisitante: 3,
+      dataHora: "2026-12-01T19:45:00Z",
+      localNome: "Ginásio Poliesportivo da UFCG",
+      status: "FINALIZADA",
+    },
+    {
+      id: "m-c3-qf-3",
+      campeonatoId: "champ-03",
+      fase: "QUARTAS",
+      ordemChave: 3,
+      timeCasaId: "team-03",
+      timeCasaNome: "Medicina UFCG Futsal",
+      timeCasaSigla: "MED",
+      timeVisitanteId: "team-ext-3",
+      timeVisitanteNome: "Enfermagem UFCG",
+      timeVisitanteSigla: "ENF",
+      placarCasa: 4,
+      placarVisitante: 1,
+      dataHora: "2026-12-02T18:30:00Z",
+      localNome: "Ginásio Poliesportivo da UFCG",
+      status: "FINALIZADA",
+    },
+    {
+      id: "m-c3-qf-4",
+      campeonatoId: "champ-03",
+      fase: "QUARTAS",
+      ordemChave: 4,
+      timeCasaId: "team-04",
+      timeCasaNome: "Engenharia Mecânica FC",
+      timeCasaSigla: "EMEC",
+      timeVisitanteId: "team-ext-4",
+      timeVisitanteNome: "Engenharia Civil",
+      timeVisitanteSigla: "ECIV",
+      placarCasa: 3,
+      placarVisitante: 2,
+      dataHora: "2026-12-02T19:45:00Z",
+      localNome: "Ginásio Poliesportivo da UFCG",
+      status: "FINALIZADA",
+    },
+    {
+      id: "m-c3-sf-1",
+      campeonatoId: "champ-03",
+      fase: "SEMIFINAL",
+      ordemChave: 1,
+      timeCasaId: "team-01",
+      timeCasaNome: "Atlética Computação UFCG",
+      timeCasaSigla: "ACOMP",
+      timeVisitanteId: "team-ext-2",
+      timeVisitanteNome: "Administração UFCG",
+      timeVisitanteSigla: "ADM",
+      placarCasa: 4,
+      placarVisitante: 3,
+      dataHora: "2026-12-10T19:30:00Z",
+      localNome: "Ginásio Poliesportivo da UFCG",
+      status: "FINALIZADA",
+    },
+    {
+      id: "m-c3-sf-2",
+      campeonatoId: "champ-03",
+      fase: "SEMIFINAL",
+      ordemChave: 2,
+      timeCasaId: "team-03",
+      timeCasaNome: "Medicina UFCG Futsal",
+      timeCasaSigla: "MED",
+      timeVisitanteId: "team-04",
+      timeVisitanteNome: "Engenharia Mecânica FC",
+      timeVisitanteSigla: "EMEC",
+      dataHora: "2026-12-10T21:00:00Z",
+      localNome: "Ginásio Poliesportivo da UFCG",
+      status: "AGENDADA",
+    },
+    {
+      id: "m-c3-fin-1",
+      campeonatoId: "champ-03",
+      fase: "FINAL",
+      ordemChave: 1,
+      timeCasaId: "team-01",
+      timeCasaNome: "Atlética Computação UFCG",
+      timeCasaSigla: "ACOMP",
+      timeVisitanteNome: "Vencedor Semifinal 2",
+      timeVisitanteSigla: "TBD",
+      dataHora: "2026-12-18T20:00:00Z",
+      localNome: "Ginásio Poliesportivo da UFCG",
+      status: "AGENDADA",
     },
   ],
 };
+
+const STORAGE_KEY = "@arena:mock_db_v1";
 
 function readStore(): MockStore {
   const raw = localStorage.getItem(STORAGE_KEY);
@@ -167,6 +654,7 @@ function readStore(): MockStore {
       staff: parsed.staff ?? structuredClone(DEFAULT_STORE.staff),
       championships: parsed.championships ?? structuredClone(DEFAULT_STORE.championships),
       registrations: parsed.registrations ?? structuredClone(DEFAULT_STORE.registrations),
+      matches: parsed.matches ?? structuredClone(DEFAULT_STORE.matches),
     };
   } catch {
     return structuredClone(DEFAULT_STORE);
@@ -175,6 +663,86 @@ function readStore(): MockStore {
 
 function writeStore(store: MockStore): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+}
+
+function buildStandingsFromMatches(matches: Partida[]): LinhaClassificacao[] {
+  const leagueMatches = matches.filter(
+    (m) => m.fase === "PONTOS_CORRIDOS" || m.fase === "FASE_GRUPOS",
+  );
+
+  const tableMap = new Map<string, LinhaClassificacao>();
+
+  function ensureTeamRow(id: string | undefined, nome: string, sigla: string, grupo?: string): LinhaClassificacao {
+    const key = `${grupo ?? "GERAL"}::${id ?? nome}`;
+    let existing = tableMap.get(key);
+    if (!existing) {
+      existing = {
+        timeId: id ?? key,
+        timeNome: nome,
+        timeSigla: sigla,
+        grupo,
+        partidasJogadas: 0,
+        vitorias: 0,
+        empates: 0,
+        derrotas: 0,
+        golsPro: 0,
+        golsContra: 0,
+        saldoGols: 0,
+        pontos: 0,
+      };
+      tableMap.set(key, existing);
+    }
+    return existing;
+  }
+
+  for (const match of leagueMatches) {
+    const home = ensureTeamRow(match.timeCasaId, match.timeCasaNome, match.timeCasaSigla, match.grupo);
+    const away = ensureTeamRow(
+      match.timeVisitanteId,
+      match.timeVisitanteNome,
+      match.timeVisitanteSigla,
+      match.grupo,
+    );
+
+    if (
+      match.status === "FINALIZADA" &&
+      typeof match.placarCasa === "number" &&
+      typeof match.placarVisitante === "number"
+    ) {
+      home.partidasJogadas += 1;
+      away.partidasJogadas += 1;
+
+      home.golsPro += match.placarCasa;
+      home.golsContra += match.placarVisitante;
+      home.saldoGols = home.golsPro - home.golsContra;
+
+      away.golsPro += match.placarVisitante;
+      away.golsContra += match.placarCasa;
+      away.saldoGols = away.golsPro - away.golsContra;
+
+      if (match.placarCasa > match.placarVisitante) {
+        home.vitorias += 1;
+        home.pontos += 3;
+        away.derrotas += 1;
+      } else if (match.placarCasa < match.placarVisitante) {
+        away.vitorias += 1;
+        away.pontos += 3;
+        home.derrotas += 1;
+      } else {
+        home.empates += 1;
+        away.empates += 1;
+        home.pontos += 1;
+        away.pontos += 1;
+      }
+    }
+  }
+
+  return Array.from(tableMap.values()).sort((a, b) => {
+    if (b.pontos !== a.pontos) return b.pontos - a.pontos;
+    if (b.vitorias !== a.vitorias) return b.vitorias - a.vitorias;
+    if (b.saldoGols !== a.saldoGols) return b.saldoGols - a.saldoGols;
+    return b.golsPro - a.golsPro;
+  });
 }
 
 function getCurrentUserIdFromToken(): string {
@@ -659,5 +1227,27 @@ export const mockDatabase = {
 
     writeStore(store);
     return reg;
+  },
+
+  async listManagerRegistrations(): Promise<InscricaoCampeonato[]> {
+    await delay(250);
+    const store = readStore();
+    const userId = getCurrentUserIdFromToken();
+    const myTeamIds = new Set(store.teams.filter((t) => t.dirigenteId === userId).map((t) => t.id));
+
+    return store.registrations
+      .filter((r) => r.dirigenteId === userId || myTeamIds.has(r.timeId))
+      .sort((a, b) => new Date(b.solicitadoEm).getTime() - new Date(a.solicitadoEm).getTime());
+  },
+
+  async getChampionshipCompetition(championshipId: string): Promise<CompeticaoCampeonato> {
+    await delay(250);
+    const store = readStore();
+    const matches = store.matches.filter((m) => m.campeonatoId === championshipId);
+    const classificacao = buildStandingsFromMatches(matches);
+    return {
+      classificacao,
+      partidas: matches,
+    };
   },
 };

@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../../../application/contexts/AuthContext";
 import { managerService } from "../../../application/services/managerService";
-import type { Atleta, MembroStaff, Time } from "../../../domain/sports.types";
+import type { Atleta, InscricaoCampeonato, MembroStaff, Time } from "../../../domain/sports.types";
 import { Button } from "../ui/Button";
 import { Modal } from "../ui/Modal";
 import { AthletesTable } from "./AthletesTable";
 import { DashboardLayout } from "./DashboardLayout";
+import { ManagerRegistrationsTable } from "./ManagerRegistrationsTable";
 import { StaffTable } from "./StaffTable";
 import { StatCard } from "./StatCard";
 import { TeamCard } from "./TeamCard";
@@ -17,7 +18,7 @@ const MANAGER_TABS: { id: ManagerTab; label: string; badge?: string }[] = [
   { id: "EQUIPES", label: "Minhas Equipes" },
   { id: "ATLETAS", label: "Elenco de Atletas" },
   { id: "STAFF", label: "Comissão & Staff" },
-  { id: "TORNEIOS", label: "Torneios & Inscrições", badge: "Em breve" },
+  { id: "TORNEIOS", label: "Torneios & Inscrições" },
   { id: "AGENDA", label: "Agenda de Jogos", badge: "Em breve" },
 ];
 
@@ -27,6 +28,7 @@ export function ManagerDashboardView() {
   const [teams, setTeams] = useState<Time[]>([]);
   const [athletes, setAthletes] = useState<Atleta[]>([]);
   const [staffMembers, setStaffMembers] = useState<MembroStaff[]>([]);
+  const [registrations, setRegistrations] = useState<InscricaoCampeonato[]>([]);
   const [activeTab, setActiveTab] = useState<ManagerTab>("EQUIPES");
   const [isLoadingData, setIsLoadingData] = useState(true);
   const [teamToDelete, setTeamToDelete] = useState<Time | null>(null);
@@ -40,6 +42,7 @@ export function ManagerDashboardView() {
       setTeams((prev) => prev.filter((t) => t.id !== teamToDelete.id));
       setAthletes((prev) => prev.filter((a) => a.timeId !== teamToDelete.id));
       setStaffMembers((prev) => prev.filter((s) => s.timeId !== teamToDelete.id));
+      setRegistrations((prev) => prev.filter((r) => r.timeId !== teamToDelete.id));
       setTeamToDelete(null);
     } finally {
       setIsDeletingTeam(false);
@@ -51,15 +54,17 @@ export function ManagerDashboardView() {
 
     async function loadManagerOverview() {
       try {
-        const [teamsData, athletesData, staffData] = await Promise.all([
+        const [teamsData, athletesData, staffData, registrationsData] = await Promise.all([
           managerService.listMyTeams(),
           managerService.listMyAthletes(),
           managerService.listMyStaff(),
+          managerService.listMyRegistrations(),
         ]);
         if (isMounted) {
           setTeams(teamsData);
           setAthletes(athletesData);
           setStaffMembers(staffData);
+          setRegistrations(registrationsData);
         }
       } catch {
         // Falha silenciosa na carga inicial para manter o painel acessível
@@ -84,13 +89,7 @@ export function ManagerDashboardView() {
         to="/times/novo"
         className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
       >
-        <svg
-          className="h-4 w-4 text-sky-600 dark:text-sky-400"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={2}
-        >
+        <svg className="h-4 w-4 text-sky-600 dark:text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -104,13 +103,7 @@ export function ManagerDashboardView() {
         to="/staff/novo"
         className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
       >
-        <svg
-          className="h-4 w-4 text-sky-600 dark:text-sky-400"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={2}
-        >
+        <svg className="h-4 w-4 text-sky-600 dark:text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -243,10 +236,13 @@ export function ManagerDashboardView() {
                     {staffMembers.length}
                   </span>
                 )}
-                {tab.badge && (
-                  <span className="rounded-md bg-sky-100 px-1.5 py-0.5 mono-meta text-[9px] font-semibold text-sky-700 dark:bg-sky-500/10 dark:text-sky-400">
-                    {tab.badge}
+                {tab.id === "TORNEIOS" && (
+                  <span className="rounded-full bg-slate-200/80 px-2 py-0.5 mono-meta text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                    {registrations.length}
                   </span>
+                )}
+                {tab.badge && (
+                  <span className="rounded-md bg-sky-100 px-1.5 py-0.5 mono-meta text-[9px] font-semibold text-sky-700 dark:bg-sky-500/10 dark:text-sky-400">{tab.badge}</span>
                 )}
               </button>
             );
@@ -259,23 +255,15 @@ export function ManagerDashboardView() {
               {isLoadingData ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {[1, 2, 3].map((n) => (
-                    <div
-                      key={n}
-                      className="h-56 animate-pulse rounded-2xl border border-slate-200 bg-slate-100/70 dark:border-slate-800 dark:bg-slate-800/40"
-                    />
+                    <div key={n} className="h-56 animate-pulse rounded-2xl border border-slate-200 bg-slate-100/70 dark:border-slate-800 dark:bg-slate-800/40" />
                   ))}
                 </div>
               ) : teams.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-10 text-center dark:border-slate-700 dark:bg-slate-950/30 space-y-3">
-                  <span className="mono-meta text-[11px] font-semibold text-sky-600 dark:text-sky-400">
-                    Nenhuma equipe cadastrada
-                  </span>
-                  <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                    Comece criando sua primeira equipe
-                  </h2>
+                  <span className="mono-meta text-[11px] font-semibold text-sky-600 dark:text-sky-400">Nenhuma equipe cadastrada</span>
+                  <h2 className="text-lg font-bold text-slate-900 dark:text-white">Comece criando sua primeira equipe</h2>
                   <p className="mx-auto max-w-md text-xs text-slate-500 dark:text-slate-400">
-                    Cadastre uma equipe para gerenciar seu elenco e inscrevê-la nos campeonatos universitários e
-                    amadores.
+                    Cadastre uma equipe para gerenciar seu elenco e inscrevê-la nos campeonatos universitários e amadores.
                   </p>
                   <div className="pt-2">
                     <Link
@@ -307,17 +295,23 @@ export function ManagerDashboardView() {
 
           {activeTab === "STAFF" && <StaffTable staffMembers={staffMembers} teams={teams} />}
 
-          {(activeTab === "TORNEIOS" || activeTab === "AGENDA") && (
+          {activeTab === "TORNEIOS" && (
+            <>
+              {isLoadingData ? (
+                <div className="h-56 animate-pulse rounded-xl border border-slate-200 bg-slate-100/70 dark:border-slate-800 dark:bg-slate-800/40" />
+              ) : (
+                <ManagerRegistrationsTable registrations={registrations} teams={teams} />
+              )}
+            </>
+          )}
+
+          {activeTab === "AGENDA" && (
             <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-8 text-center dark:border-slate-700 dark:bg-slate-950/30">
               <span className="mono-meta text-[11px] font-semibold text-sky-600 dark:text-sky-400">
                 Módulo em Desenvolvimento • {MANAGER_TABS.find((t) => t.id === activeTab)?.label}
               </span>
-              <h2 className="mt-2 text-lg font-bold text-slate-900 dark:text-white">
-                {MANAGER_TABS.find((t) => t.id === activeTab)?.label}
-              </h2>
-              <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-500 dark:text-slate-400">
-                Esta visualização será conectada aos campeonatos publicados pelos organizadores.
-              </p>
+              <h2 className="mt-2 text-lg font-bold text-slate-900 dark:text-white">{MANAGER_TABS.find((t) => t.id === activeTab)?.label}</h2>
+              <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-500 dark:text-slate-400">Esta visualização será conectada aos campeonatos publicados pelos organizadores.</p>
             </div>
           )}
         </div>
