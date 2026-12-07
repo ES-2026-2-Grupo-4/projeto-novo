@@ -2,6 +2,7 @@ package com.esproject4.arenaufcg.Service;
 
 import com.esproject4.arenaufcg.DTO.AtletaRequest;
 import com.esproject4.arenaufcg.DTO.AtletaResponse;
+import com.esproject4.arenaufcg.DTO.LesaoResponseDTO;
 import com.esproject4.arenaufcg.Model.Atleta;
 import com.esproject4.arenaufcg.Model.Posicao;
 import com.esproject4.arenaufcg.Model.Time;
@@ -59,6 +60,14 @@ public class AtletaService {
                     "O atleta está em um elenco ativo de campeonato não finalizado.");
         }
         atleta.remover();
+    }
+
+    // T15: o dirigente marca ou desmarca a lesão de um atleta do seu time.
+    public LesaoResponseDTO marcarLesao(UUID atletaId, boolean lesionado, UUID usuarioId) {
+        Atleta atleta = buscarAtivo(atletaId);
+        exigirTimeDoDirigente(atleta.getTimeId(), usuarioId);
+        atleta.marcarLesao(lesionado);
+        return LesaoResponseDTO.de(atleta);
     }
 
     private Atleta buscarAtivo(UUID atletaId) {
