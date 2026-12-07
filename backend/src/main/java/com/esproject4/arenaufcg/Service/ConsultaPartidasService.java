@@ -1,6 +1,8 @@
 package com.esproject4.arenaufcg.Service;
 
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -8,6 +10,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.esproject4.arenaufcg.Exception.RegraNegocioException;
+import com.esproject4.arenaufcg.DTO.GrupoResponseDTO;
+import com.esproject4.arenaufcg.DTO.PartidaResponseDTO.TimeResumo;
+import com.esproject4.arenaufcg.Model.FasePartida;
 import com.esproject4.arenaufcg.Model.Partida;
 import com.esproject4.arenaufcg.Model.Sorteio;
 import com.esproject4.arenaufcg.Repository.CampeonatoRepository;
@@ -49,6 +54,20 @@ public class ConsultaPartidasService {
     public List<Sorteio> sorteios(UUID campeonatoId) {
         exigirCampeonato(campeonatoId);
         return sorteioRepository.findByCampeonatoIdOrderByCriadoEmAsc(campeonatoId);
+    }
+
+    public List<GrupoResponseDTO> grupos(UUID campeonatoId) {
+        exigirCampeonato(campeonatoId);
+        Map<String, Map<UUID, TimeResumo>> grupos = new TreeMap<>();
+        for (Partida partida : partidaRepository.findByCampeonatoIdAndFase(campeonatoId, FasePartida.GRUPOS)) {
+            var times = grupos.computeIfAbsent(partida.getGrupo(), grupo -> new TreeMap<>());
+            for (var time : List.of(partida.getMandante(), partida.getVisitante())) {
+                times.putIfAbsent(time.getId(), TimeResumo.de(time));
+            }
+        }
+        return grupos.entrySet().stream()
+                .map(g -> new GrupoResponseDTO(g.getKey(), List.copyOf(g.getValue().values())))
+                .toList();
     }
 
     private void exigirCampeonato(UUID campeonatoId) {

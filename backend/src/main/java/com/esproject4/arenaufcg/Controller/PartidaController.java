@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.esproject4.arenaufcg.DTO.GerarPartidasRequestDTO;
+import com.esproject4.arenaufcg.DTO.GrupoResponseDTO;
 import com.esproject4.arenaufcg.DTO.PartidaResponseDTO;
 import com.esproject4.arenaufcg.DTO.SorteioResponseDTO;
 import com.esproject4.arenaufcg.Service.ConsultaPartidasService;
@@ -61,6 +62,11 @@ public class PartidaController {
         return consultaPartidasService.listar(championshipId, round, group).stream()
                 .map(PartidaResponseDTO::de)
                 .toList();
+    }
+
+    @GetMapping("/championships/{championshipId}/groups")
+    public List<GrupoResponseDTO> grupos(@PathVariable("championshipId") UUID championshipId) {
+        return consultaPartidasService.grupos(championshipId);
     }
 
     @GetMapping("/matches/{matchId}")
