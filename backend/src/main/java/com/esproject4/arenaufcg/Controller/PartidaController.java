@@ -80,4 +80,17 @@ public class PartidaController {
                 .map(SorteioResponseDTO::de)
                 .toList();
     }
+
+    // T07 (João Victor): avança o mata-mata (próxima rodada, final e 3º lugar).
+    @PostMapping("/championships/{championshipId}/next-phase")
+    @ResponseStatus(HttpStatus.CREATED)
+    public List<PartidaResponseDTO> proximaFase(
+            @PathVariable("championshipId") UUID championshipId,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+
+        UUID usuarioId = usuarioAutenticado.exigir(authorization);
+        return geracaoPartidasService.gerarProximaFase(championshipId, usuarioId).stream()
+                .map(PartidaResponseDTO::de)
+                .toList();
+    }
 }
