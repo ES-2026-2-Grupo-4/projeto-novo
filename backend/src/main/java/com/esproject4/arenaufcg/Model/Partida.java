@@ -146,8 +146,24 @@ public class Partida {
     // t07/agenda (Camila): apagar o throw e escrever a regra.
     // Só com a partida AGENDADA (409 PARTIDA_NAO_EDITAVEL); a data precisa estar entre
     // dataInicio e dataFim do campeonato (422 DATA_FORA_DO_CAMPEONATO); nula = 400 DADOS_INVALIDOS.
+    
     public void agendar(OffsetDateTime dataHora) {
-        throw new UnsupportedOperationException("t07/agenda: Camila");
+        if (dataHora == null) {
+            throw dadosInvalidos("A data/hora é obrigatória.");
+        }
+
+        exigirAgendada("Só é possível agendar uma partida que ainda está agendada.");
+
+        if (dataHora.toLocalDate().isBefore(campeonato.getDataInicio())
+                || dataHora.toLocalDate().isAfter(campeonato.getDataFim())) {
+            throw new RegraNegocioException(
+                    HttpStatus.UNPROCESSABLE_CONTENT,
+                    "DATA_FORA_DO_CAMPEONATO",
+                    "A data da partida precisa estar dentro do período do campeonato."
+            );
+        }
+
+        this.dataHora = dataHora;
     }
 
     // Chamado pela T09 quando a súmula é validada.
