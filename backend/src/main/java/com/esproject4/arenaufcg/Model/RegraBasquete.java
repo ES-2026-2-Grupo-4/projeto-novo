@@ -11,9 +11,14 @@ public class RegraBasquete implements RegraPontuacaoModalidade {
 
     @Override
     public void validarPlacarFinal(int placarCasa, int placarVisitante) {
-        ValidacaoDominio.exigir(placarCasa >= 0 && placarVisitante >= 0,
+        ValidacaoDominio.exigir(
+                placarCasa >= 0 && placarVisitante >= 0,
+                "PLACAR_INVALIDO_MODALIDADE",
                 "O placar não pode ser negativo");
-        ValidacaoDominio.exigir(placarCasa != placarVisitante,
+
+        ValidacaoDominio.exigir(
+                placarCasa != placarVisitante,
+                "PLACAR_INVALIDO_MODALIDADE",
                 "Basquete não admite empate: registre o placar após a prorrogação");
     }
 

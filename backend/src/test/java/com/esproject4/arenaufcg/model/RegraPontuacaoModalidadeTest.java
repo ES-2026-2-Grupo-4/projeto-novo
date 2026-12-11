@@ -84,9 +84,11 @@ class RegraPontuacaoModalidadeTest {
         sumula.registrarOuAtualizarDados(
                 70, 70, List.of(), null);
 
-        assertThrows(RegraNegocioException.class,
-                () -> sumula.encerrar(
-                        OffsetDateTime.now(), regra));
+        RegraNegocioException ex = assertThrows(
+            RegraNegocioException.class,
+            () -> sumula.encerrar(OffsetDateTime.now(), regra));
+            assertEquals(422, ex.getStatus().value());
+            assertEquals("PLACAR_INVALIDO_MODALIDADE", ex.getCodigo());
 
         assertEquals(StatusSumula.RASCUNHO, sumula.getStatus());
     }
