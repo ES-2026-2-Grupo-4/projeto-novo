@@ -44,15 +44,15 @@ public class EventoPartida {
     private TipoEventoPartida tipo;
 
     @JdbcTypeCode(SqlTypes.SMALLINT)
-    @Column(name = "minute", updatable = false)
+    @Column(name = "\"minute\"", updatable = false)
     private Integer minuto;
 
     @JdbcTypeCode(SqlTypes.SMALLINT)
-    @Column(name = "period", updatable = false)
+    @Column(name = "\"period\"", updatable = false)
     private Integer periodo;
 
     @JdbcTypeCode(SqlTypes.SMALLINT)
-    @Column(name = "value", updatable = false)
+    @Column(name = "\"value\"", updatable = false)
     private Integer valor;
 
     @Column(name = "description", length = 255, updatable = false)

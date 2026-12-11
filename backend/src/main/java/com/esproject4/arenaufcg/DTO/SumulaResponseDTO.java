@@ -1,23 +1,29 @@
 package com.esproject4.arenaufcg.DTO;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.UUID;
 
+import com.esproject4.arenaufcg.Model.Parcial;
 import com.esproject4.arenaufcg.Model.StatusSumula;
 
 public record SumulaResponseDTO(
-        Long id,
-        Long partidaId,
+        UUID id,
+        UUID partidaId,
+        UUID campeonatoId,
+        UUID arbitroId,
         StatusSumula status,
         Integer golsMandante,
         Integer golsVisitante,
-        String arbitro,
+        List<Parcial> parciais,
         String observacoes,
         List<EventoPartidaDTO> eventos,
-        LocalDateTime registradaEm
+        OffsetDateTime registradaEm,
+        OffsetDateTime atualizadaEm,
+        OffsetDateTime encerradaEm
 ) {
-
     public SumulaResponseDTO {
-        eventos = eventos == null ? List.of() : List.copyOf(eventos);
+        parciais = List.copyOf(parciais);
+        eventos = List.copyOf(eventos);
     }
 }

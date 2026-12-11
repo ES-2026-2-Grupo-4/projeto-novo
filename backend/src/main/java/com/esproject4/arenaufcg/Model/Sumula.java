@@ -1,5 +1,17 @@
 package com.esproject4.arenaufcg.Model;
 
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
+
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+import org.springframework.http.HttpStatus;
+
+import com.esproject4.arenaufcg.Exception.ValidacaoDominio;
+
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -19,17 +31,6 @@ import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
-import org.springframework.http.HttpStatus;
-
-import java.time.OffsetDateTime;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.UUID;
-
-import com.esproject4.arenaufcg.Exception.ValidacaoDominio;
 
 @Entity
 @Table(name = "scoresheets")
@@ -59,7 +60,7 @@ public class Sumula {
     private Integer placarVisitante = 0;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "partials", columnDefinition = "jsonb")
+    @Column(name = "partials")
     private List<Parcial> parciais = new ArrayList<>();
 
     @Column(name = "notes", columnDefinition = "text")
@@ -221,7 +222,16 @@ public class Sumula {
     }
 
     private void garantirEditavel() {
-        ValidacaoDominio.exigir(!estaEncerrada(), HttpStatus.CONFLICT, "SUMULA_ENCERRADA",
-                "Súmula encerrada não pode mais ser alterada");
+        ValidacaoDominio.exigir(
+            !estaEncerrada(),
+            HttpStatus.CONFLICT,
+            "SUMULA_JA_ENCERRADA",
+            "Súmula encerrada não pode mais ser alterada"
+        );
+    }
+
+    public void limparEventos() {
+        garantirEditavel();
+        eventos.clear();
     }
 }

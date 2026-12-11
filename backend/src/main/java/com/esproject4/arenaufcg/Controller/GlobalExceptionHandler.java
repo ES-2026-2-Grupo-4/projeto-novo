@@ -10,6 +10,9 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import jakarta.validation.ConstraintViolationException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 
 import com.esproject4.arenaufcg.DTO.common.ErroResponseDTO;
 import com.esproject4.arenaufcg.Exception.RegraNegocioException;
@@ -64,5 +67,26 @@ public class GlobalExceptionHandler {
 
     private static String formatarErroCampo(FieldError erro) {
         return erro.getField() + ": " + erro.getDefaultMessage();
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ErroResponseDTO> handleParametroInvalido(
+            ConstraintViolationException ex) {
+
+        String mensagem = ex.getConstraintViolations().stream()
+                .map(violacao -> violacao.getPropertyPath()
+                        + ": " + violacao.getMessage())
+                .collect(Collectors.joining("; "));
+
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ErroResponseDTO("DADOS_INVALIDOS", mensagem));
+    }
+
+    @ExceptionHandler({
+        AccessDeniedException.class,
+        AuthenticationException.class
+    })
+    public void repassarSeguranca(RuntimeException ex) {
+        throw ex;
     }
 }

@@ -16,9 +16,12 @@ public class RegraVolei implements RegraPontuacaoModalidade {
         int maior = Math.max(placarCasa, placarVisitante);
         int menor = Math.min(placarCasa, placarVisitante);
 
-        ValidacaoDominio.exigir(menor >= 0 && maior == SETS_PARA_VENCER && menor < SETS_PARA_VENCER,
-                "Placar de vôlei inválido (" + placarCasa + "x" + placarVisitante
-                        + "): o vencedor deve ter 3 sets e o perdedor de 0 a 2");
+        ValidacaoDominio.exigir(
+                menor >= 0
+                        && maior == SETS_PARA_VENCER
+                        && menor < SETS_PARA_VENCER,
+                "PLACAR_INVALIDO_MODALIDADE",
+                "Placar final inválido para o vôlei");
     }
 
     @Override

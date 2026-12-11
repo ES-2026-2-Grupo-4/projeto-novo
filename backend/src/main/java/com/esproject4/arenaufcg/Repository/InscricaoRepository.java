@@ -28,5 +28,5 @@ public interface InscricaoRepository extends JpaRepository<Inscricao, UUID>{
 
     Optional<Inscricao> findByCampeonatoIdAndTimeIdAndStatus(UUID campeonatoId, UUID timeId, StatusInscricao status);
 
-
+    List<Inscricao> findByCampeonatoIdAndStatus(UUID campeonatoId, StatusInscricao status);
 }

@@ -28,4 +28,15 @@ public interface CampeonatoRepository extends JpaRepository<Campeonato, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from Campeonato c where c.id = (select e.campeonatoId from AtletaElenco e where e.id = :id)")
     Optional<Campeonato> bloquearPorEntrada(@Param("id") UUID id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT c FROM Campeonato c
+            WHERE c.id = (
+                SELECT p.campeonato.id FROM Partida p
+                WHERE p.id = :partidaId
+            )
+            """)
+    Optional<Campeonato> bloquearPorPartida(
+            @Param("partidaId") UUID partidaId);
 }

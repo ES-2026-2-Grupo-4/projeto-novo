@@ -109,6 +109,19 @@ public class Partida {
         return status != StatusPartida.AGENDADA || !agora.isBefore(dataHora);
     }
 
+    public void finalizar() {
+        if (status == StatusPartida.CANCELADA
+                || status == StatusPartida.FINALIZADA) {
+
+            throw new RegraNegocioException(
+                    HttpStatus.CONFLICT,
+                    "PARTIDA_NAO_EDITAVEL",
+                    "Esta partida não pode ser finalizada.");
+        }
+
+        this.status = StatusPartida.FINALIZADA;
+    }
+
     private void exigirAgendada(String mensagem) {
         if (status != StatusPartida.AGENDADA) {
             throw new RegraNegocioException(HttpStatus.CONFLICT, "PARTIDA_NAO_EDITAVEL", mensagem);
