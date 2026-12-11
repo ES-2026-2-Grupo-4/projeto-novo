@@ -15,7 +15,7 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
 @Configuration
 @EnableWebSecurity
-@EnableMethodSecurity 
+@EnableMethodSecurity
 public class SecurityConfig {
 
     @Bean
@@ -37,6 +37,10 @@ public class SecurityConfig {
                 // ---- Escrita da súmula: exige login (papel checado via @PreAuthorize) ----
                 .requestMatchers(HttpMethod.POST, "/api/v1/matches/*/scoresheet/**").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/v1/matches/*/scoresheet").authenticated()
+
+                // ---- T09 ----
+                .requestMatchers(HttpMethod.GET, "/api/v1/championships/*/standings").permitAll()
+                .requestMatchers(HttpMethod.PUT, "/api/v1/matches/*/statistics").authenticated()
 
                 // ---- Demais regras da T03 entram aqui, antes do anyRequest ----
 

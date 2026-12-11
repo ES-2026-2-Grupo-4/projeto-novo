@@ -13,7 +13,10 @@ import org.springframework.http.HttpStatus;
 import com.esproject4.arenaufcg.Model.*;
 import com.esproject4.arenaufcg.Repository.*;
 import com.esproject4.arenaufcg.Exception.RegraNegocioException;
+import java.util.ArrayList;
+import java.util.HashMap;
 
+import com.esproject4.arenaufcg.DTO.ClassificacaoResponseDTO;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -25,6 +28,7 @@ public class ClassificacaoService {
     private final SumulaRepository sumulaRepository;
     private final PartidaRepository partidaRepository;
     private final InscricaoRepository inscricaoRepository;
+    private final TimeRepository timeRepository;
 
     @Transactional
     public void recalcular(UUID campeonatoId) {
@@ -171,4 +175,43 @@ public class ClassificacaoService {
                     "Os times precisam estar vinculados ao mesmo grupo.");
         }
     }
+
+    @Transactional(readOnly = true)
+    public List<ClassificacaoResponseDTO> consultarDTO(UUID campeonatoId, String grupo) {
+        List<ClassificacaoTime> classificacoes =
+        consultar(campeonatoId, grupo);
+
+        List<UUID> timesIds = classificacoes.stream()
+                .map(ClassificacaoTime::getTimeId)
+                .toList();
+
+        Map<UUID, String> nomesTimes = new HashMap<>();
+
+        for (Time time : timeRepository.findAllById(timesIds)) {
+                nomesTimes.put(time.getId(), time.getNome());
+        }
+
+        Map<String, Integer> posicoesPorGrupo = new HashMap<>();
+
+        List<ClassificacaoResponseDTO> resultado = new ArrayList<>();
+
+        for (ClassificacaoTime classificacao : classificacoes) {
+
+                int posicao = posicoesPorGrupo.merge(
+                        classificacao.getGrupo(),
+                        1,
+                        Integer::sum);
+
+                String nomeEquipe =
+                        nomesTimes.get(classificacao.getTimeId());
+
+                resultado.add(
+                        ClassificacaoResponseDTO.from(
+                                classificacao,
+                                nomeEquipe,
+                                posicao));
+        }
+
+        return resultado;
+        }
 }
