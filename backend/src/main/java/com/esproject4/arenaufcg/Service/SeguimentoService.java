@@ -1,5 +1,10 @@
 package com.esproject4.arenaufcg.Service;
 
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -22,8 +27,9 @@ import com.esproject4.arenaufcg.Repository.SeguimentoRepository;
 import com.esproject4.arenaufcg.Repository.TimeRepository;
 
 // T12 (João Victor F. Martins): seguir e deixar de seguir times, campeonatos e atletas (UC11).
+// Também implementa o contrato ConsultaSeguidores, usado pela T13 e pela T16.
 @Service
-public class SeguimentoService {
+public class SeguimentoService implements ConsultaSeguidores {
 
     private final SeguimentoRepository seguimentoRepository;
     private final TimeRepository timeRepository;
@@ -77,6 +83,60 @@ public class SeguimentoService {
         return new SituacaoSeguimentoDTO(seguindo, seguidores);
     }
 
+    // HU-21: o que o usuário segue, do mais recente para o mais antigo.
+    // type é opcional (TIME, CAMPEONATO ou ATLETA); alvo removido ou inexistente sai da lista.
+    @Transactional(readOnly = true)
+    public List<SeguimentoResponseDTO> listarDoUsuario(UUID usuarioId, String type) {
+        List<Seguimento> seguimentos = (type == null || type.isBlank())
+                ? seguimentoRepository.findByUsuarioIdOrderBySeguidoEmDesc(usuarioId)
+                : seguimentoRepository.findByUsuarioIdAndTipoOrderBySeguidoEmDesc(usuarioId, tipoDaLista(type));
+
+        return seguimentos.stream()
+                .flatMap(s -> nomeDoAlvoAtivo(s.getTipo(), s.getAlvoId())
+                        .map(nome -> SeguimentoResponseDTO.de(s, nome))
+                        .stream())
+                .toList();
+    }
+
+    // ConsultaSeguidores (T13): quem segue qualquer um dos alvos, sem repetir.
+    @Override
+    @Transactional(readOnly = true)
+    public Set<UUID> seguidores(TipoSeguimento tipo, Collection<UUID> alvoIds) {
+        if (alvoIds == null || alvoIds.isEmpty()) {
+            return Set.of();
+        }
+        return new LinkedHashSet<>(seguimentoRepository.findUsuarioIdsQueSeguem(tipo, alvoIds));
+    }
+
+    // ConsultaSeguidores (T16): alvos daquele tipo que o usuário segue.
+    @Override
+    @Transactional(readOnly = true)
+    public List<UUID> seguidosPor(UUID usuarioId, TipoSeguimento tipo) {
+        return seguimentoRepository.findAlvoIdsSeguidosPor(usuarioId, tipo);
+    }
+
+    private static TipoSeguimento tipoDaLista(String type) {
+        try {
+            return TipoSeguimento.valueOf(type.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new RegraNegocioException(HttpStatus.BAD_REQUEST, "DADOS_INVALIDOS",
+                    "type deve ser TIME, CAMPEONATO ou ATLETA.");
+        }
+    }
+
+    // Nome do alvo se ele ainda existe e está ativo; vazio se foi removido.
+    private Optional<String> nomeDoAlvoAtivo(TipoSeguimento tipo, UUID alvoId) {
+        return switch (tipo) {
+            case TIME -> timeRepository.findById(alvoId)
+                    .filter(Time::isAtivo)
+                    .map(Time::getNome);
+            case ATLETA -> atletaRepository.findByIdAndAtivoTrue(alvoId)
+                    .map(Atleta::getNome);
+            case CAMPEONATO -> campeonatoRepository.findByIdAndAtivoTrue(alvoId)
+                    .map(Campeonato::getNome);
+        };
+    }
+
     // Confere se o alvo pode ser seguido e devolve o nome dele; senão, 404.
     //   Time: existe e está ativo. Atleta: existe e está ativo.
     //   Campeonato: existe, está ativo e não está em RASCUNHO.
@@ -103,4 +163,4 @@ public class SeguimentoService {
     private static RegraNegocioException jaSegue() {
         return new RegraNegocioException(HttpStatus.CONFLICT, "JA_SEGUE", "Você já segue este item.");
     }
-}
+}

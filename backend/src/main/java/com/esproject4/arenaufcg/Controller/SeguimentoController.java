@@ -1,5 +1,6 @@
 package com.esproject4.arenaufcg.Controller;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpHeaders;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -39,7 +41,7 @@ public class SeguimentoController {
     @ResponseStatus(HttpStatus.CREATED)
     public SeguimentoResponseDTO seguirTime(
             @PathVariable("teamId") UUID teamId,
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         return seguimentoService.seguir(TipoSeguimento.TIME, teamId, usuarioAutenticado.exigir(authorization));
     }
 
@@ -47,14 +49,14 @@ public class SeguimentoController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deixarDeSeguirTime(
             @PathVariable("teamId") UUID teamId,
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         seguimentoService.deixarDeSeguir(TipoSeguimento.TIME, teamId, usuarioAutenticado.exigir(authorization));
     }
 
     @GetMapping("/teams/{teamId}/follow")
     public SituacaoSeguimentoDTO situacaoDoTime(
             @PathVariable("teamId") UUID teamId,
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         return seguimentoService.situacao(TipoSeguimento.TIME, teamId, usuarioAutenticado.exigir(authorization));
     }
 
@@ -64,7 +66,7 @@ public class SeguimentoController {
     @ResponseStatus(HttpStatus.CREATED)
     public SeguimentoResponseDTO seguirCampeonato(
             @PathVariable("championshipId") UUID championshipId,
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         return seguimentoService.seguir(TipoSeguimento.CAMPEONATO, championshipId,
                 usuarioAutenticado.exigir(authorization));
     }
@@ -73,7 +75,7 @@ public class SeguimentoController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deixarDeSeguirCampeonato(
             @PathVariable("championshipId") UUID championshipId,
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         seguimentoService.deixarDeSeguir(TipoSeguimento.CAMPEONATO, championshipId,
                 usuarioAutenticado.exigir(authorization));
     }
@@ -81,7 +83,7 @@ public class SeguimentoController {
     @GetMapping("/championships/{championshipId}/follow")
     public SituacaoSeguimentoDTO situacaoDoCampeonato(
             @PathVariable("championshipId") UUID championshipId,
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         return seguimentoService.situacao(TipoSeguimento.CAMPEONATO, championshipId,
                 usuarioAutenticado.exigir(authorization));
     }
@@ -92,7 +94,7 @@ public class SeguimentoController {
     @ResponseStatus(HttpStatus.CREATED)
     public SeguimentoResponseDTO seguirAtleta(
             @PathVariable("athleteId") UUID athleteId,
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         return seguimentoService.seguir(TipoSeguimento.ATLETA, athleteId, usuarioAutenticado.exigir(authorization));
     }
 
@@ -100,14 +102,23 @@ public class SeguimentoController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deixarDeSeguirAtleta(
             @PathVariable("athleteId") UUID athleteId,
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         seguimentoService.deixarDeSeguir(TipoSeguimento.ATLETA, athleteId, usuarioAutenticado.exigir(authorization));
     }
 
     @GetMapping("/athletes/{athleteId}/follow")
     public SituacaoSeguimentoDTO situacaoDoAtleta(
             @PathVariable("athleteId") UUID athleteId,
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         return seguimentoService.situacao(TipoSeguimento.ATLETA, athleteId, usuarioAutenticado.exigir(authorization));
+    }
+
+    // ---------- O que eu sigo (HU-21) ----------
+
+    @GetMapping("/follows/me")
+    public List<SeguimentoResponseDTO> listarMeus(
+            @RequestParam(name = "type", required = false) String type,
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+        return seguimentoService.listarDoUsuario(usuarioAutenticado.exigir(authorization), type);
     }
 }
