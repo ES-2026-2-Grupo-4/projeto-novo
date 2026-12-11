@@ -1,5 +1,6 @@
 package com.esproject4.arenaufcg.Controller;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpHeaders;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -109,5 +111,14 @@ public class SeguimentoController {
             @PathVariable("athleteId") UUID athleteId,
             @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
         return seguimentoService.situacao(TipoSeguimento.ATLETA, athleteId, usuarioAutenticado.exigir(authorization));
+    }
+
+    // ---------- O que eu sigo (HU-21) ----------
+
+    @GetMapping("/follows/me")
+    public List<SeguimentoResponseDTO> listarMeus(
+            @RequestParam(name = "type", required = false) String type,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+        return seguimentoService.listarDoUsuario(usuarioAutenticado.exigir(authorization), type);
     }
 }
