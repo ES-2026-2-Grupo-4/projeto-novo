@@ -5,12 +5,14 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.esproject4.arenaufcg.DTO.PunicaoRequestDTO;
 import com.esproject4.arenaufcg.DTO.SuspensaoResponseDTO;
+import com.esproject4.arenaufcg.Event.AtletaSuspensoEvent;
 import com.esproject4.arenaufcg.Exception.RegraNegocioException;
 import com.esproject4.arenaufcg.Model.Campeonato;
 import com.esproject4.arenaufcg.Model.Suspensao;
@@ -32,6 +34,7 @@ public class SuspensaoService {
     private final TimeRepository timeRepository;
     private final CondicaoAtletaService condicaoAtletaService;
     private final Clock clock;
+    private final ApplicationEventPublisher eventos;
 
     @Transactional
     public SuspensaoResponseDTO aplicarPunicao(UUID campeonatoId, PunicaoRequestDTO dto, UUID usuarioId) {
@@ -58,6 +61,11 @@ public class SuspensaoService {
 
         Suspensao suspensao = suspensaoRepository.save(Suspensao.punicao(campeonatoId, dto.atletaId(), dto.timeId(),
                 dto.partidas() == null ? 0 : dto.partidas(), dto.motivo(), OffsetDateTime.now(clock), usuarioId));
+
+        // T13: só a suspensão de atleta vira notificação (para quem segue o atleta).
+        if (dto.atletaId() != null) {
+            eventos.publishEvent(new AtletaSuspensoEvent(dto.atletaId(), campeonatoId, suspensao.getPartidas()));
+        }
         return SuspensaoResponseDTO.de(suspensao, suspensao.getPartidas());
     }
 
