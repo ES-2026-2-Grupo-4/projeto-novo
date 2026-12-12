@@ -41,6 +41,25 @@ export function ChampionshipDetailsPage() {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+
+  async function handleToggleRegistrations(action: "OPEN" | "CLOSE") {
+    if (!championship) return;
+    setIsUpdatingStatus(true);
+    setError(null);
+    setFeedback(null);
+
+    try {
+      const updated = action === "OPEN" ? await organizerService.openRegistrations(championship.id) : await organizerService.closeRegistrations(championship.id);
+      setChampionship(updated);
+      setFeedback(action === "OPEN" ? "Inscrições abertas! Dirigentes já podem solicitar participação." : "Inscrições encerradas com sucesso.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Não foi possível alterar o status das inscrições.");
+    } finally {
+      setIsUpdatingStatus(false);
+    }
+  }
+
   useEffect(() => {
     let isMounted = true;
 
@@ -111,7 +130,7 @@ export function ChampionshipDetailsPage() {
   const formatLabel = championship ? (FORMATO_DISPUTA_OPTIONS.find((f) => f.value === championship.formato)?.title ?? championship.formato) : "";
 
   const primaryTabLabel =
-    championship?.formato === "MATA_MATA" ? "Chaveamento & Partidas" : championship?.formato === "GRUPOS_E_MATA_MATA" ? "Classificação & Chaveamento" : "Tabela de Classificação";
+    championship?.formato === "MATA_MATA" ? "Chaveamento & Partidas" : championship?.formato === "FASE_DE_GRUPOS" ? "Classificação & Chaveamento" : "Tabela de Classificação";
 
   return (
     <DashboardLayout
@@ -153,6 +172,27 @@ export function ChampionshipDetailsPage() {
               <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                 {championship.descricao || "Nenhuma descrição adicional informada para este torneio."}
               </p>
+
+              {/* Ações de Ciclo de Vida do Campeonato */}
+              {(championship.status === "RASCUNHO" || championship.status === "INSCRICOES_ABERTAS") && (
+                <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+                  {championship.status === "RASCUNHO" && (
+                    <Button type="button" isLoading={isUpdatingStatus} onClick={() => handleToggleRegistrations("OPEN")} className="px-4 py-2 text-xs">
+                      Abrir Inscrições
+                    </Button>
+                  )}
+
+                  {championship.status === "INSCRICOES_ABERTAS" && (
+                    <Button type="button" variant="secondary" isLoading={isUpdatingStatus} onClick={() => handleToggleRegistrations("CLOSE")} className="px-4 py-2 text-xs">
+                      Encerrar Inscrições
+                    </Button>
+                  )}
+
+                  {championship.status === "RASCUNHO" && championship.locais.length === 0 && (
+                    <span className="text-xs text-amber-600 dark:text-amber-400">Vincule ao menos 1 local na aba "Equipes & Locais" para poder abrir as inscrições.</span>
+                  )}
+                </div>
+              )}
 
               {/* Resumo de datas e ocupação */}
               <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4 border-t border-slate-100 pt-5 dark:border-slate-800">

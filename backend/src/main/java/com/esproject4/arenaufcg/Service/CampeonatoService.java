@@ -56,31 +56,28 @@ public class CampeonatoService {
 
         if (!consultaOrganizador.isOrganizador(usuarioId)) {
             throw new RegraNegocioException(
-                HttpStatus.FORBIDDEN,
-                "NAO_ORGANIZADOR",
-                "Somente organizadores podem criar campeonatos."
-            );
+                    HttpStatus.FORBIDDEN,
+                    "NAO_ORGANIZADOR",
+                    "Somente organizadores podem criar campeonatos.");
         }
 
         if (!consultaOrganizador.isContaVerificada(usuarioId)) {
             throw new RegraNegocioException(
-                HttpStatus.FORBIDDEN,
-                "CONTA_NAO_VERIFICADA",
-                "Verifique sua conta antes de criar campeonatos."
-            );
+                    HttpStatus.FORBIDDEN,
+                    "CONTA_NAO_VERIFICADA",
+                    "Verifique sua conta antes de criar campeonatos.");
         }
 
         Campeonato campeonato = new Campeonato(
-            nome,
-            descricao,
-            modalidade,
-            formato,
-            quantidadeGrupos,
-            maxTimes,
-            dataInicio,
-            dataFim,
-            usuarioId
-        );
+                nome,
+                descricao,
+                modalidade,
+                formato,
+                quantidadeGrupos,
+                maxTimes,
+                dataInicio,
+                dataFim,
+                usuarioId);
 
         return campeonatoRepository.save(campeonato);
     }
@@ -88,25 +85,23 @@ public class CampeonatoService {
     @Transactional(readOnly = true)
     public List<Campeonato> listarMeus(UUID usuarioId) {
         return campeonatoRepository
-            .findAllByOrganizadorIdAndAtivoTrueOrderByCriadoEmDesc(usuarioId);
+                .findAllByOrganizadorIdAndAtivoTrueOrderByCriadoEmDesc(usuarioId);
     }
 
     @Transactional(readOnly = true)
     public Campeonato buscar(UUID campeonatoId, UUID usuarioId) {
         Campeonato campeonato = campeonatoRepository
-            .findByIdAndAtivoTrue(campeonatoId)
-            .orElseThrow(() -> new RegraNegocioException(
-                HttpStatus.NOT_FOUND,
-                "NAO_ENCONTRADO",
-                "Campeonato não encontrado."
-            ));
+                .findByIdAndAtivoTrue(campeonatoId)
+                .orElseThrow(() -> new RegraNegocioException(
+                        HttpStatus.NOT_FOUND,
+                        "NAO_ENCONTRADO",
+                        "Campeonato não encontrado."));
 
         if (!campeonato.pertenceA(usuarioId)) {
             throw new RegraNegocioException(
-                HttpStatus.FORBIDDEN,
-                "ACESSO_NEGADO",
-                "Somente o dono pode acessar esta operação."
-            );
+                    HttpStatus.FORBIDDEN,
+                    "ACESSO_NEGADO",
+                    "Somente o dono pode acessar esta operação.");
         }
 
         return campeonato;
@@ -128,15 +123,14 @@ public class CampeonatoService {
         Campeonato campeonato = buscar(campeonatoId, usuarioId);
 
         campeonato.atualizar(
-            nome,
-            descricao,
-            modalidade,
-            formato,
-            quantidadeGrupos,
-            maxTimes,
-            dataInicio,
-            dataFim
-        );
+                nome,
+                descricao,
+                modalidade,
+                formato,
+                quantidadeGrupos,
+                maxTimes,
+                dataInicio,
+                dataFim);
 
         return campeonatoRepository.save(campeonato);
     }
@@ -148,10 +142,9 @@ public class CampeonatoService {
         if (!campeonato.jaIniciou()
                 && consultaInscricoes.possuiInscricoesAtivas(campeonatoId)) {
             throw new RegraNegocioException(
-                HttpStatus.CONFLICT,
-                "INSCRICOES_ATIVAS",
-                "Não é possível remover um campeonato com inscrições pendentes ou aprovadas."
-            );
+                    HttpStatus.CONFLICT,
+                    "INSCRICOES_ATIVAS",
+                    "Não é possível remover um campeonato com inscrições pendentes ou aprovadas.");
         }
 
         campeonato.remover();
@@ -190,10 +183,9 @@ public class CampeonatoService {
 
         if (locaisIds == null || locaisIds.contains(null)) {
             throw new RegraNegocioException(
-                HttpStatus.BAD_REQUEST,
-                "DADOS_INVALIDOS",
-                "Informe uma lista de identificadores de locais válidos."
-            );
+                    HttpStatus.BAD_REQUEST,
+                    "DADOS_INVALIDOS",
+                    "Informe uma lista de identificadores de locais válidos.");
         }
 
         var idsUnicos = new HashSet<>(locaisIds);
@@ -201,14 +193,31 @@ public class CampeonatoService {
 
         if (locais.size() != idsUnicos.size()) {
             throw new RegraNegocioException(
-                HttpStatus.NOT_FOUND,
-                "NAO_ENCONTRADO",
-                "Um ou mais locais não foram encontrados."
-            );
+                    HttpStatus.NOT_FOUND,
+                    "NAO_ENCONTRADO",
+                    "Um ou mais locais não foram encontrados.");
         }
 
         campeonato.definirLocais(locais);
 
         return campeonatoRepository.save(campeonato);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Campeonato> listarAbertos(Modalidade modalidade) {
+        if (modalidade != null) {
+            return campeonatoRepository.findAllByStatusAndModalidadeAndAtivoTrueOrderByDataInicioAsc(
+                    com.esproject4.arenaufcg.Model.StatusCampeonato.INSCRICOES_ABERTAS, modalidade);
+        }
+        return campeonatoRepository.findAllByStatusAndAtivoTrueOrderByDataInicioAsc(
+                com.esproject4.arenaufcg.Model.StatusCampeonato.INSCRICOES_ABERTAS);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Campeonato> listarPublicos() {
+        return campeonatoRepository.findAllByStatusInAndAtivoTrueOrderByDataInicioAsc(
+                List.of(
+                        com.esproject4.arenaufcg.Model.StatusCampeonato.INSCRICOES_ABERTAS,
+                        com.esproject4.arenaufcg.Model.StatusCampeonato.EM_ANDAMENTO));
     }
 }

@@ -147,7 +147,7 @@ export const FUNCOES_STAFF_OPTIONS: { value: FuncaoStaff; label: string }[] = Ob
   }),
 );
 
-export type FormatoDisputa = "PONTOS_CORRIDOS" | "MATA_MATA" | "GRUPOS_E_MATA_MATA";
+export type FormatoDisputa = "PONTOS_CORRIDOS" | "MATA_MATA" | "FASE_DE_GRUPOS";
 
 export type StatusCampeonato =
   | "RASCUNHO"
@@ -179,16 +179,16 @@ export interface Campeonato {
   premiacao?: string;
   modalidade: Modalidade;
   formato: FormatoDisputa;
-  quantidadeGrupos?: number;
+  quantidadeGrupos?: number | null;
   maxTimes: number;
   vagasOcupadas: number;
-  numeroMinimo: number;
-  numeroMaximo: number;
+  numeroMinimo?: number;
+  numeroMaximo?: number;
   status: StatusCampeonato;
   dataInicio: string;
   dataFim: string;
   organizadorId: string;
-  ativo: boolean;
+  ativo?: boolean;
   versao?: number;
   criadoEm?: string;
   atualizadoEm?: string;
@@ -203,8 +203,8 @@ export interface CreateCampeonatoDTO {
   formato: FormatoDisputa;
   quantidadeGrupos?: number;
   maxTimes: number;
-  numeroMinimo: number;
-  numeroMaximo: number;
+  numeroMinimo?: number;
+  numeroMaximo?: number;
   dataInicio: string;
   dataFim: string;
   locais: CreateLocalDTO[];
@@ -227,7 +227,7 @@ export const FORMATO_DISPUTA_OPTIONS: {
     description: "Confrontos diretos eliminatórios até a grande final.",
   },
   {
-    value: "GRUPOS_E_MATA_MATA",
+    value: "FASE_DE_GRUPOS",
     title: "Fase de Grupos + Mata-Mata",
     description: "Equipes divididas em chaves classificatórias avançando para eliminatórias.",
     requiresGroups: true,
@@ -254,18 +254,18 @@ export const TIPO_LOCAL_OPTIONS: { value: TipoLocal; label: string }[] = [
   { value: "CAMPO", label: "Campo" },
 ];
 
-export type StatusInscricao = "PENDENTE" | "APROVADA" | "REPROVADA";
+export type StatusInscricao = "PENDENTE" | "APROVADA" | "REPROVADA" | "RECUSADA" | "CANCELADA";
 
 export interface InscricaoCampeonato {
   id: string;
   campeonatoId: string;
   campeonatoNome: string;
-  campeonatoModalidade: Modalidade;
+  campeonatoModalidade?: Modalidade;
   timeId: string;
   timeNome: string;
   timeSigla: string;
-  dirigenteId: string;
-  dirigenteNome: string;
+  dirigenteId?: string;
+  dirigenteNome?: string;
   status: StatusInscricao;
   observacao?: string;
   motivoRecusa?: string;
@@ -283,6 +283,8 @@ export const STATUS_INSCRICAO_LABELS: Record<StatusInscricao, string> = {
   PENDENTE: "Pendente de Análise",
   APROVADA: "Inscrita / Aprovada",
   REPROVADA: "Reprovada",
+  RECUSADA: "Recusada pelo Time",
+  CANCELADA: "Cancelada pelo Time",
 };
 
 // Adicione ao final de src/domain/sports.types.ts

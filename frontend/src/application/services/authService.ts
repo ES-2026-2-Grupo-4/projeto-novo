@@ -50,7 +50,7 @@ function mapBackendAuth(dto: BackendAuthResponseDTO): AuthResponse {
 export const authService = {
   async login(payload: LoginDTO): Promise<AuthResponse> {
     if (USE_MOCK) return mockDatabase.login(payload);
-    const res = await apiClient.post<BackendAuthResponseDTO>('/v1/auth/login', payload);
+    const res = await apiClient.post<BackendAuthResponseDTO>('/auth/login', payload);
     return mapBackendAuth(res);
   },
 
@@ -66,7 +66,7 @@ export const authService = {
       return mockDatabase.register(payload, preferences?.equipeInicial);
     }
 
-    await apiClient.post<BackendAuthResponseDTO>('/v1/auth/register', payload);
+    await apiClient.post<BackendAuthResponseDTO>('/auth/register', payload);
     return { message: 'Cadastro realizado! Verifique o código enviado para seu e-mail.' };
   },
 
@@ -86,7 +86,7 @@ export const authService = {
       return { message: 'Conta verificada com sucesso.' };
     }
 
-    const res = await apiClient.post<{ mensagem: string; verificado: boolean }>('/v1/auth/verify', {
+    const res = await apiClient.post<{ mensagem: string; verificado: boolean }>('/auth/verify', {
       email: payload.email.trim().toLowerCase(),
       codigoVerificacao: payload.code.trim(),
     });
@@ -95,14 +95,14 @@ export const authService = {
 
   async requestPasswordReset(payload: ResetPasswordRequestDTO): Promise<{ message: string }> {
     if (USE_MOCK) return mockDatabase.requestPasswordReset(payload);
-    const res = await apiClient.post<{ mensagem: string }>('/v1/auth/forgot-password', payload);
+    const res = await apiClient.post<{ mensagem: string }>('/auth/forgot-password', payload);
     return { message: res.mensagem };
   },
 
   async confirmPasswordReset(payload: ResetPasswordConfirmDTO): Promise<{ message: string }> {
     if (USE_MOCK) return mockDatabase.confirmPasswordReset(payload);
     const token = encodeURIComponent(payload.code.trim());
-    const res = await apiClient.post<{ mensagem: string }>(`/v1/auth/reset-password/${token}`, {
+    const res = await apiClient.post<{ mensagem: string }>(`/auth/reset-password/${token}`, {
       senha: payload.novaSenha,
       confirmaSenha: payload.confirmaNovaSenha,
     });
@@ -111,7 +111,7 @@ export const authService = {
 
   async getProfile(): Promise<User> {
     if (USE_MOCK) return mockDatabase.getProfile();
-    const res = await apiClient.get<BackendUserDTO>('/v1/auth/me', { requiresAuth: true });
+    const res = await apiClient.get<BackendUserDTO>('/auth/me', { requiresAuth: true });
     return mapBackendUser(res);
   },
 };

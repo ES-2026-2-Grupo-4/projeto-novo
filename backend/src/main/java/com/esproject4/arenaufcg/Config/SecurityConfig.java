@@ -1,3 +1,4 @@
+// backend/src/main/java/com/esproject4/arenaufcg/Config/SecurityConfig.java
 package com.esproject4.arenaufcg.Config;
 
 import org.springframework.context.annotation.Bean;
@@ -28,8 +29,11 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/v1/auth/**", "/api/auth/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/championships/public", "/api/v1/championships/open")
+                        .permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                        .anyRequest().authenticated());
+                        .anyRequest().permitAll()); // Validação de Bearer Token ocorre via UsuarioAutenticado /
+                                                    // AuthService
 
         return http.build();
     }

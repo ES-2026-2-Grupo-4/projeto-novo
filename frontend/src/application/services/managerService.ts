@@ -64,14 +64,17 @@ export const managerService = {
   async listAvailableChampionships(modalidade?: Time["modalidade"]): Promise<Campeonato[]> {
     if (USE_MOCK) return mockDatabase.listOpenChampionshipsByModality(modalidade);
     const query = modalidade ? `?modalidade=${encodeURIComponent(modalidade)}` : "";
-    return apiClient.get<Campeonato[]>(`/championships/open${query}`, { requiresAuth: true });
+    return apiClient.get<Campeonato[]>(`/championships/open${query}`, { requiresAuth: false });
   },
 
   async requestRegistration(payload: CreateInscricaoDTO): Promise<InscricaoCampeonato> {
     if (USE_MOCK) return mockDatabase.requestChampionshipRegistration(payload);
-    return apiClient.post<InscricaoCampeonato>(`/championships/${payload.campeonatoId}/registrations`, payload, {
-      requiresAuth: true,
-    });
+    // Backend (CriarInscricaoRequest) aceita apenas { timeId }
+    return apiClient.post<InscricaoCampeonato>(
+      `/championships/${payload.campeonatoId}/registrations`,
+      { timeId: payload.timeId },
+      { requiresAuth: true },
+    );
   },
 
   async listMyRegistrations(): Promise<InscricaoCampeonato[]> {

@@ -32,30 +32,29 @@ public class CampeonatoController {
             @RequestHeader(name = "Authorization", required = false) String authorization) {
 
         var campeonato = campeonatoService.criar(
-            usuarioAutenticado.exigirOrganizadorVerificado(authorization),
-            request.nome(),
-            request.descricao(),
-            request.modalidade(),
-            request.formato(),
-            request.quantidadeGrupos(),
-            request.maxTimes(),
-            request.dataInicio(),
-            request.dataFim()
-        );
+                usuarioAutenticado.exigirOrganizadorVerificado(authorization),
+                request.nome(),
+                request.descricao(),
+                request.modalidade(),
+                request.formato(),
+                request.quantidadeGrupos(),
+                request.maxTimes(),
+                request.dataInicio(),
+                request.dataFim());
 
         return ResponseEntity
-            .status(HttpStatus.CREATED)
-            .body(CampeonatoResponseDTO.de(campeonato));
+                .status(HttpStatus.CREATED)
+                .body(CampeonatoResponseDTO.de(campeonato));
     }
 
     @GetMapping("/me")
     public List<CampeonatoResponseDTO> listarMeus(
-          @RequestHeader(name = "Authorization", required = false) String authorization) {
+            @RequestHeader(name = "Authorization", required = false) String authorization) {
 
         return campeonatoService.listarMeus(usuarioAutenticado.exigir(authorization))
-            .stream()
-            .map(CampeonatoResponseDTO::de)
-            .toList();
+                .stream()
+                .map(CampeonatoResponseDTO::de)
+                .toList();
     }
 
     @GetMapping("/{id}")
@@ -64,8 +63,7 @@ public class CampeonatoController {
             @RequestHeader(name = "Authorization", required = false) String authorization) {
 
         return CampeonatoResponseDTO.de(
-            campeonatoService.buscar(id, usuarioAutenticado.exigir(authorization))
-        );
+                campeonatoService.buscar(id, usuarioAutenticado.exigir(authorization)));
     }
 
     @PutMapping("/{id}")
@@ -75,17 +73,16 @@ public class CampeonatoController {
             @RequestHeader(name = "Authorization", required = false) String authorization) {
 
         return CampeonatoResponseDTO.de(campeonatoService.atualizar(
-            id,
-            usuarioAutenticado.exigir(authorization),
-            request.nome(),
-            request.descricao(),
-            request.modalidade(),
-            request.formato(),
-            request.quantidadeGrupos(),
-            request.maxTimes(),
-            request.dataInicio(),
-            request.dataFim()
-        ));
+                id,
+                usuarioAutenticado.exigir(authorization),
+                request.nome(),
+                request.descricao(),
+                request.modalidade(),
+                request.formato(),
+                request.quantidadeGrupos(),
+                request.maxTimes(),
+                request.dataInicio(),
+                request.dataFim()));
     }
 
     @DeleteMapping("/{id}")
@@ -104,8 +101,7 @@ public class CampeonatoController {
             @RequestHeader(name = "Authorization", required = false) String authorization) {
 
         return CampeonatoResponseDTO.de(
-            campeonatoService.abrirInscricoes(id, usuarioAutenticado.exigir(authorization))
-        );
+                campeonatoService.abrirInscricoes(id, usuarioAutenticado.exigir(authorization)));
     }
 
     @PostMapping("/{id}/close-registrations")
@@ -114,8 +110,7 @@ public class CampeonatoController {
             @RequestHeader(name = "Authorization", required = false) String authorization) {
 
         return CampeonatoResponseDTO.de(
-            campeonatoService.encerrarInscricoes(id, usuarioAutenticado.exigir(authorization))
-        );
+                campeonatoService.encerrarInscricoes(id, usuarioAutenticado.exigir(authorization)));
     }
 
     @PutMapping("/{id}/venues")
@@ -125,9 +120,25 @@ public class CampeonatoController {
             @RequestHeader(name = "Authorization", required = false) String authorization) {
 
         return CampeonatoResponseDTO.de(campeonatoService.definirLocais(
-            id,
-            usuarioAutenticado.exigir(authorization),
-            request.localIds()
-        ));
+                id,
+                usuarioAutenticado.exigir(authorization),
+                request.localIds()));
+    }
+
+    @GetMapping("/open")
+    public List<CampeonatoResponseDTO> listarAbertos(
+            @RequestParam(name = "modalidade", required = false) com.esproject4.arenaufcg.Model.Modalidade modalidade) {
+        return campeonatoService.listarAbertos(modalidade)
+                .stream()
+                .map(CampeonatoResponseDTO::de)
+                .toList();
+    }
+
+    @GetMapping("/public")
+    public List<CampeonatoResponseDTO> listarPublicos() {
+        return campeonatoService.listarPublicos()
+                .stream()
+                .map(CampeonatoResponseDTO::de)
+                .toList();
     }
 }

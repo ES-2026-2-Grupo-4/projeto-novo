@@ -17,33 +17,46 @@ interface RequestOptions extends Omit<RequestInit, "body"> {
   requiresAuth?: boolean;
 }
 
-const BASE_URL = import.meta.env.VITE_API_URL;
+const BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:8080/api/v1").replace(/\/$/, "");
 
 async function request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
   const { body, requiresAuth = false, headers, ...customConfig } = options;
 
   const requestHeaders = new Headers(headers);
+  requestHeaders.set("Accept", "application/json");
+
   if (body !== undefined) {
     requestHeaders.set("Content-Type", "application/json");
   }
 
   if (requiresAuth) {
     const token = localStorage.getItem("@arena:token");
-    if (token) {
-      requestHeaders.set("Authorization", `Bearer ${token}`);
+    if (!token) {
+      throw new HttpError(401, "Sessão expirada ou usuário não autenticado.", null, "NAO_AUTENTICADO");
     }
+    requestHeaders.set("Authorization", `Bearer ${token}`);
   }
 
-  const response = await fetch(`${BASE_URL}${endpoint}`, {
+  const normalizedEndpoint = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
+
+  const response = await fetch(`${BASE_URL}${normalizedEndpoint}`, {
     ...customConfig,
     headers: requestHeaders,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
 
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
   const isJson = response.headers.get("content-type")?.includes("application/json");
   const data = isJson ? await response.json() : null;
 
   if (!response.ok) {
+    if (response.status === 401 && requiresAuth) {
+      localStorage.removeItem("@arena:token");
+    }
+
     const record = data && typeof data === "object" ? (data as Record<string, unknown>) : null;
     const errorMessage =
       (record && typeof record.mensagem === "string" && record.mensagem) ||
