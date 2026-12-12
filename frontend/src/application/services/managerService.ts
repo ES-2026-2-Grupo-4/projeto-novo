@@ -12,7 +12,7 @@ import type {
 import { apiClient } from "../../infrastructure/http/apiClient";
 import { mockDatabase } from "../../infrastructure/mock/mockDatabase";
 
-const USE_MOCK = true;
+const USE_MOCK = import.meta.env.VITE_USE_MOCK !== "false";
 
 export const managerService = {
   async listMyTeams(): Promise<Time[]> {

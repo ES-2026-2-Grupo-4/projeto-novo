@@ -15,7 +15,7 @@ interface RequestOptions extends Omit<RequestInit, "body"> {
   requiresAuth?: boolean;
 }
 
-const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080/api";
+const BASE_URL = import.meta.env.VITE_API_URL;
 
 async function request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
   const { body, requiresAuth = false, headers, ...customConfig } = options;
