@@ -6,10 +6,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.esproject4.arenaufcg.Event.InscricoesAbertasEvent;
 import com.esproject4.arenaufcg.Model.Campeonato;
 import com.esproject4.arenaufcg.Model.FormatoDisputa;
 import com.esproject4.arenaufcg.Model.Local;
@@ -24,17 +26,20 @@ public class CampeonatoService {
     private final LocalRepository localRepository;
     private final ConsultaOrganizador consultaOrganizador;
     private final ConsultaInscricoes consultaInscricoes;
+    private final ApplicationEventPublisher eventos;
 
     public CampeonatoService(
             CampeonatoRepository campeonatoRepository,
             LocalRepository localRepository,
             ConsultaOrganizador consultaOrganizador,
-            ConsultaInscricoes consultaInscricoes) {
+            ConsultaInscricoes consultaInscricoes,
+            ApplicationEventPublisher eventos) {
 
         this.campeonatoRepository = campeonatoRepository;
         this.localRepository = localRepository;
         this.consultaOrganizador = consultaOrganizador;
         this.consultaInscricoes = consultaInscricoes;
+        this.eventos = eventos;
     }
 
     @Transactional
@@ -159,8 +164,11 @@ public class CampeonatoService {
         Campeonato campeonato = buscar(campeonatoId, usuarioId);
 
         campeonato.abrirInscricoes();
+        Campeonato salvo = campeonatoRepository.save(campeonato);
 
-        return campeonatoRepository.save(campeonato);
+        // T13: avisa os seguidores do campeonato (o ouvinte roda depois do commit).
+        eventos.publishEvent(new InscricoesAbertasEvent(campeonatoId));
+        return salvo;
     }
 
     @Transactional

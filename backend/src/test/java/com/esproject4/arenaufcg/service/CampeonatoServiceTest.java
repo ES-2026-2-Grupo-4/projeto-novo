@@ -20,8 +20,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 
+import com.esproject4.arenaufcg.Event.InscricoesAbertasEvent;
 import com.esproject4.arenaufcg.Model.Campeonato;
 import com.esproject4.arenaufcg.Model.FormatoDisputa;
 import com.esproject4.arenaufcg.Model.Local;
@@ -41,6 +43,7 @@ class CampeonatoServiceTest {
     @Mock LocalRepository localRepository;
     @Mock ConsultaOrganizador consultaOrganizador;
     @Mock ConsultaInscricoes consultaInscricoes;
+    @Mock ApplicationEventPublisher eventos;
 
     @InjectMocks CampeonatoService service;
 
@@ -329,6 +332,7 @@ class CampeonatoServiceTest {
 
         assertErro(e, HttpStatus.UNPROCESSABLE_CONTENT, "SEM_LOCAL");
         verify(campeonatoRepository, never()).save(any());
+        verify(eventos, never()).publishEvent(any(Object.class));
     }
 
     @Test
@@ -343,6 +347,7 @@ class CampeonatoServiceTest {
 
         assertThat(r.getStatus()).isEqualTo(StatusCampeonato.INSCRICOES_ABERTAS);
         verify(campeonatoRepository).save(c);
+        verify(eventos).publishEvent(new InscricoesAbertasEvent(campeonatoId));
     }
 
     @Test

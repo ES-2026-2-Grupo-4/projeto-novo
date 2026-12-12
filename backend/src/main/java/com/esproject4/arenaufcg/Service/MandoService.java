@@ -4,10 +4,12 @@ import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.esproject4.arenaufcg.Event.PartidaAlteradaEvent;
 import com.esproject4.arenaufcg.Exception.RegraNegocioException;
 import com.esproject4.arenaufcg.Model.Escalacao;
 import com.esproject4.arenaufcg.Model.Partida;
@@ -22,13 +24,16 @@ public class MandoService {
     private final PermissaoPartida permissaoPartida;
     private final EscalacaoRepository escalacaoRepository;
     private final Clock clock;
+    private final ApplicationEventPublisher eventos;
 
     public MandoService(PartidaRepository partidaRepository, PermissaoPartida permissaoPartida,
-                        EscalacaoRepository escalacaoRepository, Clock clock) {
+                        EscalacaoRepository escalacaoRepository, Clock clock,
+                        ApplicationEventPublisher eventos) {
         this.partidaRepository = partidaRepository;
         this.permissaoPartida = permissaoPartida;
         this.escalacaoRepository = escalacaoRepository;
         this.clock = clock;
+        this.eventos = eventos;
     }
 
     // As duas escalações de uma partida. Escalação que ainda não existe vem null.
@@ -55,7 +60,11 @@ public class MandoService {
 
         // A Partida valida a editabilidade (só AGENDADA) e aplica a mudança.
         partida.definirLocal(localId);
-        return partidaRepository.save(partida);
+        Partida salva = partidaRepository.save(partida);
+
+        // T13: avisa os seguidores do campeonato e dos 2 times que o local mudou.
+        eventos.publishEvent(new PartidaAlteradaEvent(partidaId, PartidaAlteradaEvent.LOCAL));
+        return salva;
     }
 
     // HU-17. Antes do horário: só o organizador do campeonato e o árbitro da partida.
