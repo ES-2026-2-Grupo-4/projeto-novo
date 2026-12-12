@@ -62,6 +62,9 @@ class ElencoServiceTest {
     @InjectMocks
     private ElencoService elencoService;
 
+    @Mock
+    private HistoricoService historicoService;
+
     private UUID dirigenteId;
     private UUID organizadorId;
     private UUID outroUsuarioId;

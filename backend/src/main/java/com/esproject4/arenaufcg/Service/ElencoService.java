@@ -16,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+
 import java.util.List;
 import java.util.UUID;
 
@@ -27,13 +28,19 @@ public class ElencoService {
     private final AtletaRepository atletas;
     private final AtletaElencoRepository elenco;
     private final CampeonatoRepository campeonatos;
+    private final HistoricoService historicoService;
 
-    public ElencoService(InscricaoRepository inscricoes, AtletaRepository atletas,
-                         AtletaElencoRepository elenco, CampeonatoRepository campeonatos) {
+    public ElencoService(InscricaoRepository inscricoes,
+        AtletaRepository atletas,
+        AtletaElencoRepository elenco,
+        CampeonatoRepository campeonatos,
+        HistoricoService historicoService) {
+
         this.inscricoes = inscricoes;
         this.atletas = atletas;
         this.elenco = elenco;
         this.campeonatos = campeonatos;
+        this.historicoService = historicoService;
     }
 
     public ElencoResponse adicionar(UUID inscricaoId, UUID usuarioId, ElencoRequest request) {
@@ -50,7 +57,11 @@ public class ElencoService {
             throw new RegraNegocioException(HttpStatus.CONFLICT, "ATLETA_JA_NO_CAMPEONATO",
                     "O atleta já está em um elenco ativo deste campeonato.");
         }
-        return ElencoResponse.de(elenco.save(entrada));
+        
+        AtletaElenco entradaSalva = elenco.save(entrada);
+        historicoService.registrarPassagemAtleta(entradaSalva);
+
+        return ElencoResponse.de(entradaSalva);
     }
 
     @Transactional(readOnly = true)
@@ -74,7 +85,9 @@ public class ElencoService {
     }
 
     public void remover(UUID entradaId, UUID usuarioId) {
-        buscarParaEdicao(entradaId, usuarioId).remover();
+        AtletaElenco entrada = buscarParaEdicao(entradaId, usuarioId);
+        entrada.remover();
+        historicoService.encerrarPassagemAtleta(entrada);
     }
 
     private Inscricao buscarInscricao(UUID id) {
