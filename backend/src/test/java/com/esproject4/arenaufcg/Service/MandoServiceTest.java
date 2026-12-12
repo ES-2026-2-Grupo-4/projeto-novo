@@ -20,9 +20,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.esproject4.arenaufcg.Event.PartidaAlteradaEvent;
 import com.esproject4.arenaufcg.Exception.RegraNegocioException;
 import com.esproject4.arenaufcg.Model.Campeonato;
 import com.esproject4.arenaufcg.Model.Escalacao;
@@ -50,6 +52,9 @@ class MandoServiceTest {
     @Mock
     private EscalacaoRepository escalacaoRepository;
 
+    @Mock
+    private ApplicationEventPublisher eventos;
+
     // "Agora" fixo nos testes: 10/12/2026 às 12h (UTC-3).
     private static final OffsetDateTime AGORA = OffsetDateTime.of(2026, 12, 10, 12, 0, 0, 0, ZoneOffset.ofHours(-3));
 
@@ -71,7 +76,7 @@ class MandoServiceTest {
         campeonato = org.mockito.Mockito.mock(Campeonato.class);
         local = org.mockito.Mockito.mock(Local.class);
         Clock clock = Clock.fixed(AGORA.toInstant(), ZoneOffset.ofHours(-3));
-        mandoService = new MandoService(partidaRepository, permissaoPartida, escalacaoRepository, clock);
+        mandoService = new MandoService(partidaRepository, permissaoPartida, escalacaoRepository, clock, eventos);
     }
 
     @Test
@@ -88,6 +93,7 @@ class MandoServiceTest {
         verify(permissaoPartida).exigirMandante(partida, usuarioId);
         verify(partida).definirLocal(localId);
         verify(partidaRepository).save(partida);
+        verify(eventos).publishEvent(new PartidaAlteradaEvent(partidaId, PartidaAlteradaEvent.LOCAL));
     }
 
     @Test
