@@ -141,8 +141,8 @@ public class AuthService {
         buscarPorEmail(userEmail)
                 .filter(u -> Boolean.TRUE.equals(u.getActive()))
                 .ifPresent(user -> {
-                    String token = gerarTokenAleatorio();
-                    // No banco vai só o hash do token; o token em si segue por e-mail.
+                    String token = gerarCodigoVerificacao();
+                    // No banco vai só o hash do código; o código de 6 dígitos segue por e-mail/log.
                     user.setResetPasswordToken(sha256(token));
                     user.setResetPasswordTokenExpiresIn(
                             OffsetDateTime.now().plus(VALIDADE_TOKEN_REDEFINICAO));
@@ -222,12 +222,6 @@ public class AuthService {
 
     private String gerarCodigoVerificacao() {
         return String.format("%06d", RANDOM.nextInt(1_000_000));
-    }
-
-    private String gerarTokenAleatorio() {
-        byte[] bytes = new byte[32];
-        RANDOM.nextBytes(bytes);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
     private static String sha256(String valor) {

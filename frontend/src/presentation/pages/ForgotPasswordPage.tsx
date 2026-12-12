@@ -106,11 +106,12 @@ export function ForgotPasswordPage() {
             <form onSubmit={handleConfirmReset} className="space-y-4">
               <Input
                 label="Código recebido"
-                helperText="Verifique sua caixa de entrada"
+                helperText="6 dígitos (veja o console do backend em dev)"
                 type="text"
                 required
-                placeholder="Código de verificação"
-                className="mono-meta"
+                maxLength={6}
+                placeholder="000000"
+                className="mono-meta tracking-widest"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
               />
