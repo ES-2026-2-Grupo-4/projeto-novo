@@ -16,6 +16,7 @@ export interface User {
   email: string;
   perfil: UserRole;
   verified?: boolean;
+  criadoEm?: string;
 }
 
 export interface AuthResponse {
@@ -67,4 +68,5 @@ export interface ResetPasswordConfirmDTO {
   email: string;
   code: string;
   novaSenha: string;
+  confirmaNovaSenha: string;
 }

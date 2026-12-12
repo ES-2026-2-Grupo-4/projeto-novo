@@ -1,11 +1,13 @@
 export class HttpError extends Error {
   public readonly status: number;
+  public readonly code?: string;
   public readonly data: unknown;
 
-  constructor(status: number, message: string, data?: unknown) {
+  constructor(status: number, message: string, data?: unknown, code?: string) {
     super(message);
     this.name = "HttpError";
     this.status = status;
+    this.code = code;
     this.data = data;
   }
 }
@@ -42,9 +44,14 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
   const data = isJson ? await response.json() : null;
 
   if (!response.ok) {
+    const record = data && typeof data === "object" ? (data as Record<string, unknown>) : null;
     const errorMessage =
-      (data && typeof data === "object" && "message" in data && String(data.message)) || `Erro HTTP ${response.status}`;
-    throw new HttpError(response.status, errorMessage, data);
+      (record && typeof record.mensagem === "string" && record.mensagem) ||
+      (record && typeof record.message === "string" && record.message) ||
+      `Erro HTTP ${response.status}`;
+    const errorCode = record && typeof record.codigo === "string" ? record.codigo : undefined;
+
+    throw new HttpError(response.status, errorMessage, data, errorCode);
   }
 
   return data as T;

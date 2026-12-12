@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { useAuth } from "../../application/contexts/AuthContext";
+import { authService } from "../../application/services/authService";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import { ThemeToggle } from "../components/ui/ThemeToggle";
@@ -8,7 +8,6 @@ import { ThemeToggle } from "../components/ui/ThemeToggle";
 export function VerifyAccountPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { verifyAndSignIn } = useAuth();
 
   const [email, setEmail] = useState(searchParams.get("email") ?? "");
   const [code, setCode] = useState("");
@@ -21,8 +20,10 @@ export function VerifyAccountPage() {
     setIsLoading(true);
 
     try {
-      await verifyAndSignIn({ email, code: code.trim() });
-      navigate("/dashboard");
+      await authService.verifyAccount({ email, code: code.trim() });
+      navigate("/login", {
+        state: { verifiedMessage: "Conta ativada com sucesso! Faça login para continuar." },
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Código de verificação inválido ou expirado.");
     } finally {
@@ -43,12 +44,12 @@ export function VerifyAccountPage() {
               Ativação de Conta
             </span>
             <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Verifique seu e-mail</h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Insira o código alfanumérico enviado para o seu endereço de e-mail.</p>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Insira o código numérico de 6 dígitos enviado para o seu endereço de e-mail.</p>
           </div>
 
-          <div className="mb-4 rounded-lg border border-sky-200 bg-sky-50/80 p-3 text-xs text-sky-800 dark:border-sky-900/50 dark:bg-sky-950/40 dark:text-sky-300">
+          {/* <div className="mb-4 rounded-lg border border-sky-200 bg-sky-50/80 p-3 text-xs text-sky-800 dark:border-sky-900/50 dark:bg-sky-950/40 dark:text-sky-300">
             <span className="mono-meta font-bold">Ambiente Mock:</span> Utilize o código <code className="mono-meta font-bold underline">ARENA26</code> para ativar sua conta.
-          </div>
+          </div> */}
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
               <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/50 dark:text-red-300">{error}</div>
@@ -58,10 +59,11 @@ export function VerifyAccountPage() {
 
             <Input
               label="Código de verificação"
-              helperText="Expira em 15 min"
+              helperText="6 dígitos (veja o console do backend em dev)"
               type="text"
               required
-              placeholder="A9X-42B"
+              maxLength={6}
+              placeholder="000000"
               className="mono-meta tracking-widest"
               value={code}
               onChange={(e) => setCode(e.target.value)}
