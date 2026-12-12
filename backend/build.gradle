@@ -2,6 +2,8 @@ plugins {
 	id 'java'
 	id 'org.springframework.boot' version '4.1.2'
 	id 'io.spring.dependency-management' version '1.1.7'
+	id 'jacoco'                                    // cobertura de testes
+	id 'info.solidsoft.pitest' version '1.19.0'    // teste de mutação (PIT)
 }
 
 group = 'com.esproject4'
@@ -45,4 +47,55 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+}
+
+// ---------------------------------------------------------------------------
+// Qualidade: cobertura (JaCoCo) e teste de mutação (PIT)
+// ---------------------------------------------------------------------------
+
+// O que não tem regra de negócio fica fora das duas medições.
+def foraDaMedicao = [
+	'**/ArenaufcgApplication*',
+	'**/DTO/**',
+	'**/Config/**',
+	'**/Event/**'
+]
+
+jacoco {
+	toolVersion = '0.8.15'   // suporta Java 25
+}
+
+tasks.named('test') {
+	finalizedBy tasks.named('jacocoTestReport')   // todo test já gera o relatório
+}
+
+tasks.named('jacocoTestReport') {
+	dependsOn tasks.named('test')
+	reports {
+		html.required = true   // build/reports/jacoco/test/html/index.html
+		xml.required = true    // build/reports/jacoco/test/jacocoTestReport.xml
+		csv.required = true    // build/reports/jacoco/test/jacocoTestReport.csv
+	}
+	classDirectories.setFrom(files(classDirectories.files.collect {
+		fileTree(dir: it, exclude: foraDaMedicao)
+	}))
+}
+
+pitest {
+	pitestVersion = '1.22.1'
+	junit5PluginVersion = '1.2.3'
+	targetClasses = ['com.esproject4.arenaufcg.*']
+	excludedClasses = [
+		'com.esproject4.arenaufcg.ArenaufcgApplication',
+		'com.esproject4.arenaufcg.DTO.*',
+		'com.esproject4.arenaufcg.Config.*',
+		'com.esproject4.arenaufcg.Event.*'
+	]
+	// O teste que sobe o Spring inteiro é lento e não mata mutante.
+	excludedTestClasses = ['com.esproject4.arenaufcg.ArenaufcgApplicationTests']
+	threads = 4
+	outputFormats = ['HTML', 'XML', 'CSV']   // build/reports/pitest/index.html
+	timestampedReports = false
+	exportLineCoverage = true
+	timeoutConstInMillis = 10000
 }
