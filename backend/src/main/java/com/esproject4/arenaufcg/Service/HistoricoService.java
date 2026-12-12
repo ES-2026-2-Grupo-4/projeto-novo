@@ -21,6 +21,9 @@ import com.esproject4.arenaufcg.Repository.AtletaRepository;
 import com.esproject4.arenaufcg.Repository.TimeRepository;
 import com.esproject4.arenaufcg.Repository.HistoricoTimeCampeonatoRepository;
 import com.esproject4.arenaufcg.Repository.TrajetoriaAtletaRepository;
+import com.esproject4.arenaufcg.Model.AtletaElenco;
+import com.esproject4.arenaufcg.Model.Inscricao;
+import java.time.Clock;
 
 import lombok.RequiredArgsConstructor;
 
@@ -33,6 +36,7 @@ public class HistoricoService {
     private final TrajetoriaAtletaRepository trajetoriaRepository;
     private final TimeRepository timeRepository;
     private final AtletaRepository atletaRepository;
+    private final Clock clock;
 
     public AthleteTeamHistory registrarPassagemAtleta(
             Atleta atleta,
@@ -107,5 +111,33 @@ public class HistoricoService {
                 HttpStatus.NOT_FOUND,
                 "HISTORICO_NAO_ENCONTRADO",
                 mensagem);
+    }
+
+    public AthleteTeamHistory registrarPassagemAtleta(AtletaElenco entrada) {
+        Inscricao inscricao = entrada.getInscricao();
+
+        OffsetDateTime dataEntrada = entrada.getCriadoEm();
+
+        if (dataEntrada == null) {
+            dataEntrada = OffsetDateTime.now(clock);
+        }
+
+        return registrarPassagemAtleta(
+                entrada.getAtleta(),
+                inscricao.getTime(),
+                inscricao.getCampeonato(),
+                dataEntrada);
+    }
+
+    public void encerrarPassagemAtleta(AtletaElenco entrada) {
+        Inscricao inscricao = entrada.getInscricao();
+
+        registrarPassagemAtleta(entrada);
+
+        encerrarPassagemAtleta(
+                entrada.getAtleta(),
+                inscricao.getTime(),
+                inscricao.getCampeonato(),
+                OffsetDateTime.now(clock));
     }
 }
