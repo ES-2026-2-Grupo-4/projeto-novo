@@ -7,6 +7,8 @@ import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.springframework.http.HttpStatus;
+import com.esproject4.arenaufcg.Exception.RegraNegocioException;
 
 import jakarta.persistence.*;
 
@@ -82,10 +84,15 @@ public class TeamChampionshipHistory {
 
     protected TeamChampionshipHistory() {}
 
-    public TeamChampionshipHistory(Time time, Campeonato campeonato, Modalidade modalidade,
-                                   Integer finalPosition, boolean champion,
-                                   int matchesPlayed, int wins, int draws, int losses,
-                                   int scored, int conceded, int points) {
+    public TeamChampionshipHistory(Time time, Campeonato campeonato,
+        Modalidade modalidade, Integer finalPosition,
+        boolean champion, int matchesPlayed,
+        int wins, int draws, int losses,
+        int scored, int conceded, int points) {
+            validarDados(time, campeonato, modalidade, finalPosition,
+                champion, matchesPlayed, wins, draws, losses,
+                scored, conceded, points);
+
         this.time = time;
         this.campeonato = campeonato;
         this.modalidade = modalidade;
@@ -114,4 +121,44 @@ public class TeamChampionshipHistory {
     public int getConceded() { return conceded; }
     public int getPoints() { return points; }
     public OffsetDateTime getRecordedAt() { return recordedAt; }
+
+    private void validarDados(Time time, Campeonato campeonato,
+        Modalidade modalidade, Integer finalPosition,
+        boolean champion, int matchesPlayed,
+        int wins, int draws, int losses,
+        int scored, int conceded, int points) {
+
+        if (time == null || campeonato == null || modalidade == null) {
+            throw dadosInvalidos(
+                    "Time, campeonato e modalidade são obrigatórios.");
+        }
+
+        if (finalPosition != null && finalPosition < 1) {
+            throw dadosInvalidos(
+                    "A posição final deve ser maior ou igual a 1.");
+        }
+
+        boolean primeiraPosicao =
+                finalPosition != null && finalPosition == 1;
+
+        if (champion != primeiraPosicao) {
+            throw dadosInvalidos(
+                    "A identificação do campeão deve corresponder à primeira posição.");
+        }
+
+        if (matchesPlayed < 0 || wins < 0 || draws < 0
+                || losses < 0 || scored < 0 || conceded < 0
+                || points < 0) {
+
+            throw dadosInvalidos(
+                    "Os dados da campanha não podem ser negativos.");
+        }
+    }
+
+    private RegraNegocioException dadosInvalidos(String mensagem) {
+        return new RegraNegocioException(
+            HttpStatus.BAD_REQUEST,
+            "DADOS_INVALIDOS",
+            mensagem);
+    }
 }
