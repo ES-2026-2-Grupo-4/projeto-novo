@@ -6,6 +6,8 @@ import java.util.UUID;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.springframework.http.HttpStatus;
+import com.esproject4.arenaufcg.Exception.RegraNegocioException;
 
 import jakarta.persistence.*;
 
@@ -54,6 +56,11 @@ public class AthleteTeamHistory {
     protected AthleteTeamHistory() {}
 
     public AthleteTeamHistory(Atleta atleta, Time time, Campeonato campeonato, OffsetDateTime joinedAt) {
+        if (atleta == null || time == null || joinedAt == null) {
+            throw dadosInvalidos(
+                    "Atleta, time e data de entrada são obrigatórios.");
+        }
+
         this.atleta = atleta;
         this.time = time;
         this.campeonato = campeonato;
@@ -64,12 +71,11 @@ public class AthleteTeamHistory {
 
     // Encerra a passagem do atleta pelo time.
     public void encerrar(OffsetDateTime quando) {
-        this.leftAt = quando;
-        this.status = StatusHistoricoAtleta.ENCERRADO;
+        encerrarVinculo(quando);
     }
 
     public void registrarTitulo() {
-        this.titlesWon++;
+        incrementarTitulo();
     }
 
     public UUID getId() { return id; }
@@ -80,4 +86,41 @@ public class AthleteTeamHistory {
     public OffsetDateTime getLeftAt() { return leftAt; }
     public StatusHistoricoAtleta getStatus() { return status; }
     public int getTitlesWon() { return titlesWon; }
+
+    public static AthleteTeamHistory registrarEntrada(Atleta atleta, Time time,
+        Campeonato campeonato, OffsetDateTime dataEntrada) {
+            return new AthleteTeamHistory(atleta, time, campeonato, dataEntrada);
+    }
+
+    public void encerrarVinculo(OffsetDateTime dataSaida) {
+        if (dataSaida == null) {
+            throw dadosInvalidos("A data de saída é obrigatória.");
+        }
+
+        if (dataSaida.isBefore(joinedAt)) {
+            throw dadosInvalidos(
+                    "A data de saída não pode ser anterior à data de entrada.");
+        }
+
+        if (status == StatusHistoricoAtleta.ENCERRADO) {
+            throw new RegraNegocioException(
+                    HttpStatus.CONFLICT,
+                    "TRANSICAO_INVALIDA",
+                    "O vínculo já está encerrado.");
+        }
+
+        this.leftAt = dataSaida;
+        this.status = StatusHistoricoAtleta.ENCERRADO;
+    }
+
+    public void incrementarTitulo() {
+        this.titlesWon++;
+    }
+
+    private RegraNegocioException dadosInvalidos(String mensagem) {
+        return new RegraNegocioException(
+                HttpStatus.BAD_REQUEST,
+                "DADOS_INVALIDOS",
+                mensagem);
+    }
 }
