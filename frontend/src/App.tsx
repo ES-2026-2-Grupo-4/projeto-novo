@@ -1,57 +1,54 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { AuthProvider } from "./context/AuthContext.tsx";
-import { ProtectedRoute } from "./routes/ProtectedRoute.tsx";
-import { PublicRoute } from "./routes/PublicRoute.tsx";
-import { AppLayout } from "./components/layout/AppLayout.tsx";
-
-// Páginas de Autenticação
-import { LoginPage } from "./pages/auth/LoginPage.tsx";
-import { RegisterPage } from "./pages/auth/RegisterPage.tsx";
-import { ForgotPasswordPage } from "./pages/auth/ForgotPasswordPage.tsx";
-import { ResetPasswordPage } from "./pages/auth/ResetPasswordPage.tsx";
-import { VerifyAccountPage } from "./pages/auth/VerifyAccountPage.tsx";
-
-// Páginas Restritas / Protegidas
-import { DashboardPage } from "./pages/dashboard/DashboardPage.tsx";
-import { ProfilePage } from "./pages/profile/ProfilePage.tsx";
-
-// Páginas de Erro
-import { UnauthorizedPage } from "./pages/UnauthorizedPage.tsx";
-import { NotFoundPage } from "./pages/NotFoundPage.tsx";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { AuthProvider } from "./application/contexts/AuthContext";
+import { ThemeProvider } from "./application/contexts/ThemeContext";
+import { CreateAthletePage } from "./presentation/pages/CreateAthletePage";
+import { CreateTeamPage } from "./presentation/pages/CreateTeamPage";
+import { CreateStaffPage } from "./presentation/pages/CreateStaffPage";
+import { ChampionshipDetailsPage } from "./presentation/pages/ChampionshipDetailsPage";
+import { CreateChampionshipPage } from "./presentation/pages/CreateChampionshipPage";
+import { TeamChampionshipRegistrationPage } from "./presentation/pages/TeamChampionshipRegistrationPage";
+import { TeamDetailsPage } from "./presentation/pages/TeamDetailsPage";
+import { DashboardPage } from "./presentation/pages/DashboardPage";
+import { ForgotPasswordPage } from "./presentation/pages/ForgotPasswordPage";
+import { LoginPage } from "./presentation/pages/LoginPage";
+import { RegisterPage } from "./presentation/pages/RegisterPage";
+import { VerifyAccountPage } from "./presentation/pages/VerifyAccountPage";
+import { ProtectedRoute } from "./presentation/routes/ProtectedRoute";
+import { LandingPage } from "./presentation/pages/LandingPage";
 
 export function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          {/* Rotas Públicas (acessíveis quando deslogado; redirecionam se autenticado) */}
-          <Route element={<PublicRoute />}>
+    <ThemeProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            {/* Nova página padrão disponível de forma pública */}
+            <Route path="/" element={<LandingPage />} />
+
+            {/* Rotas Públicas */}
             <Route path="/login" element={<LoginPage />} />
             <Route path="/cadastro" element={<RegisterPage />} />
-            <Route path="/register" element={<Navigate to="/cadastro" replace />} />
-            <Route path="/esqueci-senha" element={<ForgotPasswordPage />} />
-            <Route path="/forgot-password" element={<Navigate to="/esqueci-senha" replace />} />
-            <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
-            <Route path="/redefinir-senha/:token" element={<ResetPasswordPage />} />
-            <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
             <Route path="/verificar-conta" element={<VerifyAccountPage />} />
-          </Route>
+            <Route path="/redefinir-senha" element={<ForgotPasswordPage />} />
 
-          {/* Rotas Protegidas (somente usuários autenticados) */}
-          <Route element={<ProtectedRoute />}>
-            <Route element={<AppLayout />}>
-              <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            {/* Rotas Protegidas */}
+            <Route element={<ProtectedRoute />}>
               <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/perfil" element={<ProfilePage />} />
+              <Route path="/times/novo" element={<CreateTeamPage />} />
+              <Route path="/atletas/novo" element={<CreateAthletePage />} />
+              <Route path="/staff/novo" element={<CreateStaffPage />} />
+              <Route path="/campeonatos/novo" element={<CreateChampionshipPage />} />
+              <Route path="/campeonatos/:id" element={<ChampionshipDetailsPage />} />
+              <Route path="/times/:id" element={<TeamDetailsPage />} />
+              <Route path="/times/:id/inscrever" element={<TeamChampionshipRegistrationPage />} />
             </Route>
-          </Route>
 
-          {/* Páginas Informativas e de Erro */}
-          <Route path="/unauthorized" element={<UnauthorizedPage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+            {/* Fallback */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
 
