@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
@@ -19,7 +20,8 @@ import java.util.UUID;
 import com.esproject4.arenaufcg.Exception.ValidacaoDominio;
 
 @Entity
-@Table(name = "standings")
+@Table(name = "standings",
+        indexes = @Index(name = "idx_standings_championship_team", columnList = "championship_id, team_id"))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ClassificacaoTime {
