@@ -56,10 +56,15 @@ public class Time {
         this.dirigenteId = dirigenteId;
     }
 
-    // A modalidade não muda depois do cadastro (RN-25), por isso não há setModalidade.
+    // A modalidade não muda depois do cadastro (RN-25), por isso não há
+    // setModalidade.
     public void editar(String nome, String sigla) {
         this.nome = nome;
         this.sigla = sigla;
+    }
+
+    public void desativar() {
+        this.ativo = false;
     }
 
     public boolean pertenceA(UUID usuarioId) {

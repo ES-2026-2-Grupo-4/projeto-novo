@@ -29,8 +29,7 @@ public class TimeService {
                 request.nome(),
                 request.sigla(),
                 request.modalidade(),
-                dirigenteId
-        );
+                dirigenteId);
         return TimeResponse.from(timeRepository.save(time));
     }
 
@@ -50,18 +49,55 @@ public class TimeService {
                 .orElseThrow(() -> new RegraNegocioException(
                         HttpStatus.NOT_FOUND,
                         "NAO_ENCONTRADO",
-                        "Time não encontrado."
-                ));
+                        "Time não encontrado."));
 
         if (!time.pertenceA(dirigenteId)) {
             throw new RegraNegocioException(
                     HttpStatus.FORBIDDEN,
                     "ACESSO_NEGADO",
-                    "Você não tem permissão para editar este time."
-            );
+                    "Você não tem permissão para editar este time.");
         }
 
         time.editar(request.nome(), request.sigla());
         return TimeResponse.from(timeRepository.save(time));
+    }
+
+    @Transactional(readOnly = true)
+    public TimeResponse buscarPorId(UUID teamId, UUID dirigenteId) {
+        Time time = timeRepository.findById(teamId)
+                .filter(Time::isAtivo)
+                .orElseThrow(() -> new RegraNegocioException(
+                        HttpStatus.NOT_FOUND,
+                        "NAO_ENCONTRADO",
+                        "Time não encontrado."));
+
+        if (!time.pertenceA(dirigenteId)) {
+            throw new RegraNegocioException(
+                    HttpStatus.FORBIDDEN,
+                    "ACESSO_NEGADO",
+                    "Você não tem permissão para visualizar este time.");
+        }
+
+        return TimeResponse.from(time);
+    }
+
+    @Transactional
+    public void remover(UUID teamId, UUID dirigenteId) {
+        Time time = timeRepository.findById(teamId)
+                .filter(Time::isAtivo)
+                .orElseThrow(() -> new RegraNegocioException(
+                        HttpStatus.NOT_FOUND,
+                        "NAO_ENCONTRADO",
+                        "Time não encontrado."));
+
+        if (!time.pertenceA(dirigenteId)) {
+            throw new RegraNegocioException(
+                    HttpStatus.FORBIDDEN,
+                    "ACESSO_NEGADO",
+                    "Você não tem permissão para remover este time.");
+        }
+
+        time.desativar(); // adicione `public void desativar() { this.ativo = false; }` em Time.java
+        timeRepository.save(time);
     }
 }

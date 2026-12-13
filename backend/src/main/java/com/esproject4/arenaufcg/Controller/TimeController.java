@@ -11,6 +11,7 @@ import com.esproject4.arenaufcg.Service.TimeService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -63,7 +64,8 @@ public class TimeController {
             @Valid @RequestBody EditarTimeRequest request,
             @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
 
-        // Aqui não precisa checar o perfil: o service confere se o usuário é o dono do time.
+        // Aqui não precisa checar o perfil: o service confere se o usuário é o dono do
+        // time.
         UserResponseDTO usuario = authService.getSessionUser(authorization);
         return timeService.editar(teamId, request, usuario.id());
     }
@@ -76,9 +78,25 @@ public class TimeController {
             throw new RegraNegocioException(
                     HttpStatus.FORBIDDEN,
                     "ACESSO_NEGADO",
-                    "Apenas dirigentes podem gerenciar times."
-            );
+                    "Apenas dirigentes podem gerenciar times.");
         }
         return usuario;
+    }
+
+    @GetMapping("/{teamId}")
+    public TimeResponse buscarPorId(
+            @PathVariable UUID teamId,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+        UserResponseDTO usuario = dirigenteAutenticado(authorization);
+        return timeService.buscarPorId(teamId, usuario.id());
+    }
+
+    @DeleteMapping("/{teamId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void remover(
+            @PathVariable UUID teamId,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+        UserResponseDTO usuario = dirigenteAutenticado(authorization);
+        timeService.remover(teamId, usuario.id());
     }
 }
