@@ -19,7 +19,7 @@ import jakarta.validation.Valid;
 
 @RestController
 public class InscricaoDirigenteController {
-    
+
     private final InscricaoDirigenteService service;
     private final AuthService authService;
 
@@ -37,8 +37,7 @@ public class InscricaoDirigenteController {
         UUID dirigenteId = obterDirigenteId(authorization);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(
-                service.solicitar(championshipId, request.timeId(), dirigenteId)
-        );
+                service.solicitar(championshipId, request.timeId(), dirigenteId));
     }
 
     @PostMapping("/api/v1/registrations/{registrationId}/cancel")
@@ -49,8 +48,7 @@ public class InscricaoDirigenteController {
         UUID dirigenteId = obterDirigenteId(authorization);
 
         return ResponseEntity.ok(
-                service.cancelar(registrationId, dirigenteId)
-        );
+                service.cancelar(registrationId, dirigenteId));
     }
 
     @GetMapping("/api/v1/teams/{teamId}/registrations")
@@ -58,11 +56,16 @@ public class InscricaoDirigenteController {
             @PathVariable UUID teamId,
             @RequestHeader("Authorization") String authorization) {
 
-        UUID dirigenteId = obterDirigenteId(authorization);
+        UserResponseDTO usuario = authService.getSessionUser(authorization);
+        if (usuario.perfil() != UserRole.DIRIGENTE && usuario.perfil() != UserRole.ORGANIZADOR) {
+            throw new RegraNegocioException(
+                    HttpStatus.FORBIDDEN,
+                    "ACESSO_NEGADO",
+                    "Acesso negado.");
+        }
 
         return ResponseEntity.ok(
-                service.listar(teamId, dirigenteId)
-        );
+                service.listar(teamId, usuario.id(), usuario.perfil() == UserRole.ORGANIZADOR));
     }
 
     private UUID obterDirigenteId(String authorization) {
@@ -73,8 +76,7 @@ public class InscricaoDirigenteController {
             throw new RegraNegocioException(
                     HttpStatus.FORBIDDEN,
                     "ACESSO_NEGADO",
-                    "Somente dirigentes podem realizar esta operação."
-            );
+                    "Somente dirigentes podem realizar esta operação.");
         }
 
         return usuario.id();

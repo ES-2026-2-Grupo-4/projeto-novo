@@ -1,4 +1,3 @@
-// backend/src/main/java/com/esproject4/arenaufcg/Config/SecurityConfig.java
 package com.esproject4.arenaufcg.Config;
 
 import org.springframework.context.annotation.Bean;

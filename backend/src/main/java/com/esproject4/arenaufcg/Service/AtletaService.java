@@ -39,8 +39,13 @@ public class AtletaService {
     }
 
     @Transactional(readOnly = true)
-    public List<AtletaResponse> listarDoTime(UUID timeId, UUID usuarioId) {
-        exigirTimeDoDirigente(timeId, usuarioId);
+    public List<AtletaResponse> listarDoTime(UUID timeId, UUID usuarioId, boolean isOrganizador) {
+        if (isOrganizador) {
+            times.findById(timeId).orElseThrow(
+                    () -> new RegraNegocioException(HttpStatus.NOT_FOUND, "NAO_ENCONTRADO", "Time não encontrado."));
+        } else {
+            exigirTimeDoDirigente(timeId, usuarioId);
+        }
         return atletas.findByTimeIdAndAtivoTrue(timeId).stream().map(AtletaResponse::de).toList();
     }
 
@@ -71,13 +76,13 @@ public class AtletaService {
     }
 
     private Atleta buscarAtivo(UUID atletaId) {
-        return atletas.findByIdAndAtivoTrue(atletaId).orElseThrow(() ->
-                new RegraNegocioException(HttpStatus.NOT_FOUND, "NAO_ENCONTRADO", "Atleta não encontrado."));
+        return atletas.findByIdAndAtivoTrue(atletaId).orElseThrow(
+                () -> new RegraNegocioException(HttpStatus.NOT_FOUND, "NAO_ENCONTRADO", "Atleta não encontrado."));
     }
 
     private Time exigirTimeDoDirigente(UUID timeId, UUID usuarioId) {
-        Time time = times.findById(timeId).orElseThrow(() ->
-                new RegraNegocioException(HttpStatus.NOT_FOUND, "NAO_ENCONTRADO", "Time não encontrado."));
+        Time time = times.findById(timeId).orElseThrow(
+                () -> new RegraNegocioException(HttpStatus.NOT_FOUND, "NAO_ENCONTRADO", "Time não encontrado."));
         if (!time.pertenceA(usuarioId)) {
             throw new RegraNegocioException(HttpStatus.FORBIDDEN, "ACESSO_NEGADO",
                     "Apenas o dirigente do time pode gerenciar seus atletas.");

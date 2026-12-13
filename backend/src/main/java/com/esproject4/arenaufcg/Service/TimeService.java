@@ -63,7 +63,7 @@ public class TimeService {
     }
 
     @Transactional(readOnly = true)
-    public TimeResponse buscarPorId(UUID teamId, UUID dirigenteId) {
+    public TimeResponse buscarPorId(UUID teamId/* , UUID dirigenteId */) {
         Time time = timeRepository.findById(teamId)
                 .filter(Time::isAtivo)
                 .orElseThrow(() -> new RegraNegocioException(
@@ -71,12 +71,12 @@ public class TimeService {
                         "NAO_ENCONTRADO",
                         "Time não encontrado."));
 
-        if (!time.pertenceA(dirigenteId)) {
-            throw new RegraNegocioException(
-                    HttpStatus.FORBIDDEN,
-                    "ACESSO_NEGADO",
-                    "Você não tem permissão para visualizar este time.");
-        }
+        // if (!time.pertenceA(dirigenteId)) {
+        // throw new RegraNegocioException(
+        // HttpStatus.FORBIDDEN,
+        // "ACESSO_NEGADO",
+        // "Você não tem permissão para visualizar este time.");
+        // }
 
         return TimeResponse.from(time);
     }

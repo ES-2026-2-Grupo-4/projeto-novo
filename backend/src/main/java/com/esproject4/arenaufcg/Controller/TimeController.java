@@ -87,8 +87,8 @@ public class TimeController {
     public TimeResponse buscarPorId(
             @PathVariable UUID teamId,
             @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
-        UserResponseDTO usuario = dirigenteAutenticado(authorization);
-        return timeService.buscarPorId(teamId, usuario.id());
+        authService.getSessionUser(authorization);
+        return timeService.buscarPorId(teamId);
     }
 
     @DeleteMapping("/{teamId}")

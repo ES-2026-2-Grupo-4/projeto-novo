@@ -250,4 +250,20 @@ export const organizerService = {
       partidas: [],
     };
   },
+
+  async getRegistrationById(registrationId: string): Promise<InscricaoCampeonato | null> {
+    if (USE_MOCK) {
+      const allMock = await mockDatabase.listOrganizerRegistrations();
+      return allMock.find((r) => r.id === registrationId) ?? null;
+    }
+
+    const myChamps = await this.listMyChampionships();
+    for (const champ of myChamps) {
+      const registrations = await this.listChampionshipRegistrations(champ.id);
+      const found = registrations.find((r) => r.id === registrationId);
+      if (found) return found;
+    }
+
+    return null;
+  },
 };

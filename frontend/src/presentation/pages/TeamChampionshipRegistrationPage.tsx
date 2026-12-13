@@ -38,7 +38,7 @@ export function TeamChampionshipRegistrationPage() {
 
       try {
         const details = await managerService.getTeamDetails(id);
-        const openChamps = await managerService.listAvailableChampionships(details.team.modalidade);
+        const openChamps = await managerService.listAvailableChampionships(details.team!.modalidade);
 
         if (isMounted) {
           setTeam(details.team);
@@ -111,18 +111,12 @@ export function TeamChampionshipRegistrationPage() {
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-6">
-          {error && (
-            <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
-              {error}
-            </div>
-          )}
+          {error && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">{error}</div>}
 
           {/* Resumo da Equipe Solicitante */}
           <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/40 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <span className="mono-meta text-[10px] font-semibold text-sky-600 dark:text-sky-400">
-                Equipe Solicitante
-              </span>
+              <span className="mono-meta text-[10px] font-semibold text-sky-600 dark:text-sky-400">Equipe Solicitante</span>
               <p className="text-sm font-bold text-slate-900 dark:text-white">
                 [{team.sigla}] {team.nome}
               </p>
@@ -148,18 +142,13 @@ export function TeamChampionshipRegistrationPage() {
 
             {championships.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-8 text-center dark:border-slate-700 dark:bg-slate-950/30">
-                <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                  Nenhum campeonato aberto para {MODALIDADE_LABELS[team.modalidade]}
-                </p>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Aguarde a abertura de novas competições pelos organizadores na plataforma.
-                </p>
+                <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">Nenhum campeonato aberto para {MODALIDADE_LABELS[team.modalidade]}</p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Aguarde a abertura de novas competições pelos organizadores na plataforma.</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-3">
                 {championships.map((champ) => {
-                  const formatLabel =
-                    FORMATO_DISPUTA_OPTIONS.find((f) => f.value === champ.formato)?.title ?? champ.formato;
+                  const formatLabel = FORMATO_DISPUTA_OPTIONS.find((f) => f.value === champ.formato)?.title ?? champ.formato;
                   const remainingSlots = Math.max(0, champ.maxTimes - champ.vagasOcupadas);
                   return (
                     <SelectableCard
@@ -182,9 +171,7 @@ export function TeamChampionshipRegistrationPage() {
               <label htmlFor="observacao-inscricao" className="text-sm font-medium text-slate-700 dark:text-slate-300">
                 Observação para o organizador
               </label>
-              <span className="mono-meta text-[10px] font-medium text-slate-400 dark:text-slate-500">
-                Opcional • {observacao.length}/300
-              </span>
+              <span className="mono-meta text-[10px] font-medium text-slate-400 dark:text-slate-500">Opcional • {observacao.length}/300</span>
             </div>
             <textarea
               id="observacao-inscricao"
@@ -198,12 +185,7 @@ export function TeamChampionshipRegistrationPage() {
           </div>
 
           <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={isSubmitting}
-              onClick={() => navigate(`/times/${team.id}`)}
-            >
+            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={() => navigate(`/times/${team.id}`)}>
               Cancelar
             </Button>
             <Button type="submit" isLoading={isSubmitting} disabled={championships.length === 0}>

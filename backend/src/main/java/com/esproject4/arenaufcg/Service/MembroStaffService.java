@@ -34,7 +34,17 @@ public class MembroStaffService {
 
     @Transactional(readOnly = true)
     public List<MembroStaffResponse> listarDoTime(UUID timeId, UUID usuarioId) {
-        buscarTimeDoDirigente(timeId, usuarioId);
+        return listarDoTime(timeId, usuarioId, false);
+    }
+
+    @Transactional(readOnly = true)
+    public List<MembroStaffResponse> listarDoTime(UUID timeId, UUID usuarioId, boolean isOrganizador) {
+        if (isOrganizador) {
+            times.findById(timeId).orElseThrow(
+                    () -> new RegraNegocioException(HttpStatus.NOT_FOUND, "NAO_ENCONTRADO", "Time não encontrado."));
+        } else {
+            buscarTimeDoDirigente(timeId, usuarioId);
+        }
         return membros.findByTimeIdAndAtivoTrue(timeId).stream().map(MembroStaffResponse::de).toList();
     }
 
@@ -50,15 +60,16 @@ public class MembroStaffService {
     }
 
     private Time buscarTimeDoDirigente(UUID timeId, UUID usuarioId) {
-        Time time = times.findById(timeId).orElseThrow(() ->
-                new RegraNegocioException(HttpStatus.NOT_FOUND, "NAO_ENCONTRADO", "Time não encontrado."));
+        Time time = times.findById(timeId).orElseThrow(
+                () -> new RegraNegocioException(HttpStatus.NOT_FOUND, "NAO_ENCONTRADO", "Time não encontrado."));
         exigirDirigente(time, usuarioId);
         return time;
     }
 
     private MembroStaff buscarMembroDoDirigente(UUID staffId, UUID usuarioId) {
-        MembroStaff membro = membros.findByIdAndAtivoTrue(staffId).orElseThrow(() ->
-                new RegraNegocioException(HttpStatus.NOT_FOUND, "NAO_ENCONTRADO", "Membro do staff não encontrado."));
+        MembroStaff membro = membros.findByIdAndAtivoTrue(staffId)
+                .orElseThrow(() -> new RegraNegocioException(HttpStatus.NOT_FOUND, "NAO_ENCONTRADO",
+                        "Membro do staff não encontrado."));
         exigirDirigente(membro.getTime(), usuarioId);
         return membro;
     }

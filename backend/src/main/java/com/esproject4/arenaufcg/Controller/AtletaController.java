@@ -27,26 +27,28 @@ public class AtletaController {
     @PostMapping("/teams/{teamId}/athletes")
     @ResponseStatus(HttpStatus.CREATED)
     public AtletaResponse cadastrar(@PathVariable UUID teamId, @Valid @RequestBody AtletaRequest request,
-                                    @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
         return atletas.cadastrar(teamId, auth.getSessionUser(authorization).id(), request);
     }
 
     @GetMapping("/teams/{teamId}/athletes")
     public List<AtletaResponse> listarDoTime(@PathVariable UUID teamId,
-                                             @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
-        return atletas.listarDoTime(teamId, auth.getSessionUser(authorization).id());
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+        var usuario = auth.getSessionUser(authorization);
+        return atletas.listarDoTime(teamId, usuario.id(),
+                usuario.perfil() == com.esproject4.arenaufcg.Model.UserRole.ORGANIZADOR);
     }
 
     @PutMapping("/athletes/{athleteId}")
     public AtletaResponse atualizar(@PathVariable UUID athleteId, @Valid @RequestBody AtletaRequest request,
-                                    @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
         return atletas.atualizar(athleteId, auth.getSessionUser(authorization).id(), request);
     }
 
     @DeleteMapping("/athletes/{athleteId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void remover(@PathVariable UUID athleteId,
-                        @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
         atletas.remover(athleteId, auth.getSessionUser(authorization).id());
     }
 }

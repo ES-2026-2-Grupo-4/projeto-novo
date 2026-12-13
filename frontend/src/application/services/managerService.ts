@@ -186,36 +186,41 @@ export const managerService = {
   async getTeamDetails(teamId: string) {
     if (USE_MOCK) return mockDatabase.getTeamDetails(teamId);
 
-    const [team, athletes, staff, registrations] = await Promise.all([
+    const [teamRes, athletesRes, staffRes, registrationsRes] = await Promise.allSettled([
       apiClient.get<Time>(`/teams/${teamId}`, { requiresAuth: true }).then(mapBackendTime),
       this.listTeamAthletes(teamId),
       this.listTeamStaff(teamId),
       this.listTeamRegistrations(teamId),
     ]);
 
+    if (teamRes.status === "rejected") {
+      throw teamRes.reason;
+    }
+
     return {
-      team,
-      athletes,
-      staff,
-      managerName: "", // preenchido na UI via useAuth().user?.nome
-      registrations,
+      team: teamRes.value,
+      athletes: athletesRes.status === "fulfilled" ? athletesRes.value : [],
+      staff: staffRes.status === "fulfilled" ? staffRes.value : [],
+      managerName: "",
+      registrations: registrationsRes.status === "fulfilled" ? registrationsRes.value : [],
     };
   },
 
   async listAvailableChampionships(modalidade?: Time["modalidade"]): Promise<Campeonato[]> {
     if (USE_MOCK) return mockDatabase.listOpenChampionshipsByModality(modalidade);
 
-    const params = new URLSearchParams({ status: "INSCRICOES_ABERTAS", size: "100" });
-    if (modalidade) params.set("modalidade", modalidade);
+    const query = modalidade ? `?modalidade=${encodeURIComponent(modalidade)}` : "";
+    const list = await apiClient.get<Campeonato[]>(`/championships/open${query}`, {
+      requiresAuth: false,
+    });
 
-    const response = await apiClient.get<Campeonato[] | PageResponse<Campeonato>>(
-      `/championships?${params.toString()}`,
-      { requiresAuth: false },
-    );
-    const list = Array.isArray(response) ? response : (response.content ?? []);
-    return list.filter(
-      (c) => c.status === "INSCRICOES_ABERTAS" && (!modalidade || c.modalidade === modalidade),
-    );
+    return list.map((raw) => ({
+      ...raw,
+      numeroMinimo: raw.numeroMinimo ?? 1,
+      numeroMaximo: raw.numeroMaximo ?? 99,
+      ativo: raw.ativo ?? true,
+      locais: raw.locais ?? [],
+    }));
   },
 
   async requestRegistration(payload: CreateInscricaoDTO): Promise<InscricaoCampeonato> {

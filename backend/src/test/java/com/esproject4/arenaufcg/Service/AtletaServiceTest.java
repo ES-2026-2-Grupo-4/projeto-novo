@@ -2,6 +2,7 @@ package com.esproject4.arenaufcg.Service;
 
 import com.esproject4.arenaufcg.DTO.AtletaRequest;
 import com.esproject4.arenaufcg.DTO.AtletaResponse;
+import com.esproject4.arenaufcg.Exception.RegraNegocioException;
 import com.esproject4.arenaufcg.Model.Atleta;
 import com.esproject4.arenaufcg.Model.Modalidade;
 import com.esproject4.arenaufcg.Model.Posicao;
@@ -92,13 +93,6 @@ class AtletaServiceTest {
     }
 
     private static void assertRegra(int status, String codigo, Executable acao) {
-        com.esproject4.arenaufcg.Exception.RegraNegocioException ex =
-                assertThrows(com.esproject4.arenaufcg.Exception.RegraNegocioException.class, acao);
-        assertEquals(status, ex.getStatus().value());
-        assertEquals(codigo, ex.getCodigo());
-    }
-
-    private static void assertRegraService(int status, String codigo, Executable acao) {
         RegraNegocioException ex = assertThrows(RegraNegocioException.class, acao);
         assertEquals(status, ex.getStatus().value());
         assertEquals(codigo, ex.getCodigo());
@@ -132,7 +126,8 @@ class AtletaServiceTest {
         verify(atletaRepository, never()).save(any());
     }
 
-    // Teste 2 da especificação (data de nascimento no futuro, barrada pelo @Past do DTO)
+    // Teste 2 da especificação (data de nascimento no futuro, barrada pelo @Past do
+    // DTO)
     @Test
     void deveRecusarDataDeNascimentoNoFuturo() {
         var violacoes = validator.validate(request("Pedro Silva", LocalDate.now().plusDays(1), null));
@@ -146,7 +141,7 @@ class AtletaServiceTest {
     void deveRecusarPosicaoPreferidaDeOutraModalidade() {
         when(timeRepository.findById(timeId)).thenReturn(Optional.of(time));
 
-        assertRegraService(422, "POSICAO_INVALIDA", () -> atletaService.cadastrar(timeId, dirigenteId,
+        assertRegra(422, "POSICAO_INVALIDA", () -> atletaService.cadastrar(timeId, dirigenteId,
                 request("Pedro Silva", LocalDate.of(2003, 5, 10), Posicao.LEVANTADOR)));
         verify(atletaRepository, never()).save(any());
     }
@@ -159,10 +154,10 @@ class AtletaServiceTest {
         when(atletaRepository.findByIdAndAtivoTrue(atleta.getId())).thenReturn(Optional.of(atleta));
         AtletaRequest dados = request("Outro Nome", LocalDate.of(2003, 5, 10), null);
 
-        assertRegraService(403, "ACESSO_NEGADO", () -> atletaService.cadastrar(timeId, outroUsuarioId, dados));
-        assertRegraService(403, "ACESSO_NEGADO",
+        assertRegra(403, "ACESSO_NEGADO", () -> atletaService.cadastrar(timeId, outroUsuarioId, dados));
+        assertRegra(403, "ACESSO_NEGADO",
                 () -> atletaService.atualizar(atleta.getId(), outroUsuarioId, dados));
-        assertRegraService(403, "ACESSO_NEGADO", () -> atletaService.remover(atleta.getId(), outroUsuarioId));
+        assertRegra(403, "ACESSO_NEGADO", () -> atletaService.remover(atleta.getId(), outroUsuarioId));
 
         verify(atletaRepository, never()).save(any());
         assertEquals("Pedro Silva", atleta.getNome());
@@ -176,11 +171,23 @@ class AtletaServiceTest {
         when(timeRepository.findById(timeId)).thenReturn(Optional.of(time));
         when(atletaRepository.findByTimeIdAndAtivoTrue(timeId)).thenReturn(List.of(atleta));
 
-        List<AtletaResponse> lista = atletaService.listarDoTime(timeId, dirigenteId);
+        List<AtletaResponse> lista = atletaService.listarDoTime(timeId, dirigenteId, false);
 
         assertEquals(1, lista.size());
         assertEquals(atleta.getId(), lista.get(0).id());
         assertEquals(timeId, lista.get(0).timeId());
+    }
+
+    @Test
+    void devePermitirOrganizadorListarAtletasAtivosDoTime() {
+        Atleta atleta = atletaSalvo();
+        when(timeRepository.findById(timeId)).thenReturn(Optional.of(time));
+        when(atletaRepository.findByTimeIdAndAtivoTrue(timeId)).thenReturn(List.of(atleta));
+
+        List<AtletaResponse> lista = atletaService.listarDoTime(timeId, outroUsuarioId, true);
+
+        assertEquals(1, lista.size());
+        assertEquals(atleta.getId(), lista.get(0).id());
     }
 
     // Teste 6 da especificação
@@ -206,7 +213,7 @@ class AtletaServiceTest {
         when(atletaRepository.findByIdAndAtivoTrue(atleta.getId())).thenReturn(Optional.of(atleta));
         when(elencoRepository.atletaEmElencoAtivoNaoFinalizado(atleta.getId())).thenReturn(true);
 
-        assertRegraService(409, "ATLETA_EM_ELENCO_ATIVO", () -> atletaService.remover(atleta.getId(), dirigenteId));
+        assertRegra(409, "ATLETA_EM_ELENCO_ATIVO", () -> atletaService.remover(atleta.getId(), dirigenteId));
         assertTrue(atleta.isAtivo());
     }
 }

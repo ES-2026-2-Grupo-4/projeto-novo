@@ -19,11 +19,11 @@ import { Button } from "../components/ui/Button";
 import { Modal } from "../components/ui/Modal";
 
 const REGISTRATION_BADGE_STYLES: Record<StatusInscricao, string> = {
-  PENDENTE:
-    "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300",
-  APROVADA:
-    "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400",
+  PENDENTE: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300",
+  APROVADA: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400",
   REPROVADA: "border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400",
+  RECUSADA: "border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400",
+  CANCELADA: "border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400",
 };
 
 function formatDateBR(isoDate?: string): string {
@@ -72,12 +72,27 @@ export function TeamDetailsPage() {
           registrationId ? organizerService.getRegistrationById(registrationId) : Promise.resolve(null),
         ]);
 
+        let resolvedTeam = details.team;
+
+        // Fallback para quando o Organizador acessa a análise da inscrição
+        if (!resolvedTeam && regData) {
+          const champ = await organizerService.getChampionshipById(regData.campeonatoId);
+          resolvedTeam = {
+            id: regData.timeId,
+            nome: regData.timeNome,
+            sigla: regData.timeSigla,
+            modalidade: champ.modalidade,
+            dirigenteId: "",
+            ativo: true,
+          };
+        }
+
         if (isMounted) {
           setTeam(details.team);
           setAthletes(details.athletes);
           setStaff(details.staff);
-          setManagerName(details.managerName);
-          setRegistrations(details.registrations);
+          setManagerName(details.managerName || regData?.dirigenteNome || (user?.id === details.team.dirigenteId ? user.nome : "Dirigente da Equipe"));
+          setRegistrations(details.registrations.length > 0 ? details.registrations : regData ? [regData] : []);
           setReviewRegistration(regData);
         }
       } catch (err) {
@@ -168,23 +183,14 @@ export function TeamDetailsPage() {
               <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="mono-meta text-[10px] font-bold text-sky-700 dark:text-sky-400">
-                      Análise de Solicitação de Inscrição
-                    </span>
-                    <span
-                      className={`rounded-md border px-2 py-0.5 mono-meta text-[10px] font-bold ${
-                        REGISTRATION_BADGE_STYLES[reviewRegistration.status]
-                      }`}
-                    >
+                    <span className="mono-meta text-[10px] font-bold text-sky-700 dark:text-sky-400">Análise de Solicitação de Inscrição</span>
+                    <span className={`rounded-md border px-2 py-0.5 mono-meta text-[10px] font-bold ${REGISTRATION_BADGE_STYLES[reviewRegistration.status]}`}>
                       {STATUS_INSCRICAO_LABELS[reviewRegistration.status]}
                     </span>
                   </div>
-                  <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                    Campeonato: {reviewRegistration.campeonatoNome}
-                  </h2>
+                  <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Campeonato: {reviewRegistration.campeonatoNome}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">
-                    Solicitado em {formatDateBR(reviewRegistration.solicitadoEm)} por{" "}
-                    <strong>{reviewRegistration.dirigenteNome}</strong>
+                    Solicitado em {formatDateBR(reviewRegistration.solicitadoEm)} por <strong>{reviewRegistration.dirigenteNome}</strong>
                     {reviewRegistration.observacao ? ` — "${reviewRegistration.observacao}"` : ""}
                   </p>
                 </div>
@@ -220,9 +226,7 @@ export function TeamDetailsPage() {
           )}
 
           {error && (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
-              {error}
-            </div>
+            <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">{error}</div>
           )}
 
           {feedback && (
@@ -246,9 +250,7 @@ export function TeamDetailsPage() {
                       <span className="inline-block rounded-full bg-sky-100 px-2.5 py-0.5 mono-meta text-[10px] font-semibold text-sky-700 dark:bg-sky-500/15 dark:text-sky-400">
                         {MODALIDADE_LABELS[team.modalidade]}
                       </span>
-                      <h2 className="mt-1.5 truncate text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                        {team.nome}
-                      </h2>
+                      <h2 className="mt-1.5 truncate text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{team.nome}</h2>
                     </div>
                   </div>
 
@@ -284,30 +286,18 @@ export function TeamDetailsPage() {
 
               {/* Elenco em Tabela Detalhada (mesmo componente da seção principal do dashboard) */}
               <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-                <AthletesTable
-                  athletes={athletes}
-                  teams={[team]}
-                  showCreateButton={isOwnerManager}
-                  createLink={`/atletas/novo?teamId=${encodeURIComponent(team.id)}`}
-                />
+                <AthletesTable athletes={athletes} teams={[team]} showCreateButton={isOwnerManager} createLink={`/atletas/novo?teamId=${encodeURIComponent(team.id)}`} />
               </section>
 
               {/* Histórico de Participações / Solicitações em Campeonatos */}
               <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <span className="mono-meta text-[10px] font-semibold text-sky-600 dark:text-sky-400">
-                      Competições
-                    </span>
-                    <h3 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-                      Inscrições em Campeonatos
-                    </h3>
+                    <span className="mono-meta text-[10px] font-semibold text-sky-600 dark:text-sky-400">Competições</span>
+                    <h3 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">Inscrições em Campeonatos</h3>
                   </div>
                   {isOwnerManager && (
-                    <Link
-                      to={`/times/${team.id}/inscrever`}
-                      className="mono-meta text-[11px] font-semibold text-sky-600 hover:text-sky-500 dark:text-sky-400"
-                    >
+                    <Link to={`/times/${team.id}/inscrever`} className="mono-meta text-[11px] font-semibold text-sky-600 hover:text-sky-500 dark:text-sky-400">
                       + Nova Inscrição →
                     </Link>
                   )}
@@ -315,9 +305,7 @@ export function TeamDetailsPage() {
 
                 {registrations.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-6 text-center dark:border-slate-800 dark:bg-slate-950/40">
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Esta equipe ainda não possui inscrições registradas em campeonatos.
-                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Esta equipe ainda não possui inscrições registradas em campeonatos.</p>
                   </div>
                 ) : (
                   <ul className="space-y-2.5">
@@ -327,20 +315,12 @@ export function TeamDetailsPage() {
                         className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-950/40"
                       >
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
-                            {reg.campeonatoNome}
-                          </p>
-                          <p className="mono-meta text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                            Solicitado em {formatDateBR(reg.solicitadoEm)}
-                          </p>
-                          {reg.motivoRecusa && (
-                            <p className="mt-1 text-xs text-red-600 dark:text-red-400">Motivo: {reg.motivoRecusa}</p>
-                          )}
+                          <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{reg.campeonatoNome}</p>
+                          <p className="mono-meta text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Solicitado em {formatDateBR(reg.solicitadoEm)}</p>
+                          {reg.motivoRecusa && <p className="mt-1 text-xs text-red-600 dark:text-red-400">Motivo: {reg.motivoRecusa}</p>}
                         </div>
                         <span
-                          className={`self-start sm:self-center shrink-0 rounded-md border px-2.5 py-1 mono-meta text-[10px] font-bold ${
-                            REGISTRATION_BADGE_STYLES[reg.status]
-                          }`}
+                          className={`self-start sm:self-center shrink-0 rounded-md border px-2.5 py-1 mono-meta text-[10px] font-bold ${REGISTRATION_BADGE_STYLES[reg.status]}`}
                         >
                           {STATUS_INSCRICAO_LABELS[reg.status]}
                         </span>
@@ -355,9 +335,7 @@ export function TeamDetailsPage() {
             <aside className="lg:col-span-4 space-y-6">
               <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-4">
                 <div>
-                  <span className="mono-meta text-[10px] font-semibold text-sky-600 dark:text-sky-400">
-                    Dados Gerais
-                  </span>
+                  <span className="mono-meta text-[10px] font-semibold text-sky-600 dark:text-sky-400">Dados Gerais</span>
                   <h3 className="text-base font-bold text-slate-900 dark:text-white">Ficha da Equipe</h3>
                 </div>
 
@@ -368,9 +346,7 @@ export function TeamDetailsPage() {
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <dt className="text-slate-500 dark:text-slate-400">Modalidade:</dt>
-                    <dd className="font-semibold text-slate-800 dark:text-slate-200">
-                      {MODALIDADE_LABELS[team.modalidade]}
-                    </dd>
+                    <dd className="font-semibold text-slate-800 dark:text-slate-200">{MODALIDADE_LABELS[team.modalidade]}</dd>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <dt className="text-slate-500 dark:text-slate-400">Dirigente:</dt>
@@ -390,9 +366,7 @@ export function TeamDetailsPage() {
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <dt className="text-slate-500 dark:text-slate-400">Criada em:</dt>
-                    <dd className="mono-meta font-medium text-slate-700 dark:text-slate-300">
-                      {formatDateBR(team.createdAt)}
-                    </dd>
+                    <dd className="mono-meta font-medium text-slate-700 dark:text-slate-300">{formatDateBR(team.createdAt)}</dd>
                   </div>
                 </dl>
               </div>
@@ -400,25 +374,19 @@ export function TeamDetailsPage() {
               {/* Resumo da Comissão Técnica na lateral */}
               <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 space-y-4">
                 <div>
-                  <span className="mono-meta text-[10px] font-semibold text-sky-600 dark:text-sky-400">
-                    Banco de Reservas
-                  </span>
+                  <span className="mono-meta text-[10px] font-semibold text-sky-600 dark:text-sky-400">Banco de Reservas</span>
                   <h3 className="text-base font-bold text-slate-900 dark:text-white">Comissão & Staff</h3>
                 </div>
 
                 {staff.length === 0 ? (
-                  <p className="border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                    Nenhum membro da staff vinculado a esta equipe.
-                  </p>
+                  <p className="border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">Nenhum membro da staff vinculado a esta equipe.</p>
                 ) : (
                   <ul className="divide-y divide-slate-100 border-t border-slate-100 dark:divide-slate-800 dark:border-slate-800">
                     {staff.map((member) => (
                       <li key={member.id} className="py-2.5 flex items-center justify-between gap-2">
                         <div className="min-w-0">
                           <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">{member.nome}</p>
-                          <p className="mono-meta text-[10px] text-slate-500 dark:text-slate-400">
-                            {FUNCAO_STAFF_LABELS[member.funcao]}
-                          </p>
+                          <p className="mono-meta text-[10px] text-slate-500 dark:text-slate-400">{FUNCAO_STAFF_LABELS[member.funcao]}</p>
                         </div>
                         <span className="rounded bg-emerald-50 px-2 py-0.5 mono-meta text-[9px] font-bold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
                           {member.ativo ? "Ativo" : "Inativo"}
@@ -446,12 +414,7 @@ export function TeamDetailsPage() {
         }
         footer={
           <>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={isSubmittingDecision}
-              onClick={() => setDecisionModal(null)}
-            >
+            <Button type="button" variant="secondary" disabled={isSubmittingDecision} onClick={() => setDecisionModal(null)}>
               Cancelar
             </Button>
             <Button
