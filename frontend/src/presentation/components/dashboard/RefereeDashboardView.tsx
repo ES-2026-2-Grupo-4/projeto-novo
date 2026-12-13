@@ -1,25 +1,66 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { scoresheetService } from "../../../application/services/scoresheetService";
+import { FASE_PARTIDA_LABELS, MODALIDADE_LABELS, type Partida } from "../../../domain/sports.types";
 import { DashboardLayout } from "./DashboardLayout";
 import { StatCard } from "./StatCard";
 
 type RefereeTab = "ESCALAS" | "SUMULAS_PENDENTES" | "HISTORICO";
 
-const REFEREE_TABS: { id: RefereeTab; label: string; badge?: string }[] = [
-  { id: "ESCALAS", label: "Partidas Escaladas", badge: "Em breve" },
-  { id: "SUMULAS_PENDENTES", label: "Súmulas Pendentes", badge: "Em breve" },
-  { id: "HISTORICO", label: "Histórico de Jogos", badge: "Em breve" },
-];
+function formatDateTimeBR(iso?: string): string {
+  if (!iso) return "Data a definir";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
 
 export function RefereeDashboardView() {
   const [activeTab, setActiveTab] = useState<RefereeTab>("ESCALAS");
+  const [matches, setMatches] = useState<Partida[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let isMounted = true;
+    scoresheetService
+      .listRefereeMatches()
+      .then((data) => {
+        if (isMounted) setMatches(data);
+      })
+      .finally(() => {
+        if (isMounted) setIsLoading(false);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const scheduledMatches = matches.filter((m) => m.status === "AGENDADA");
+  const pendingScoresheets = matches.filter((m) => m.status === "EM_ANDAMENTO" || m.status === "AGENDADA");
+  const finishedMatches = matches.filter((m) => m.status === "FINALIZADA");
+
+  const nextMatch = scheduledMatches[0];
+
+  const tabs: { id: RefereeTab; label: string; count: number }[] = [
+    { id: "ESCALAS", label: "Partidas Escaladas", count: scheduledMatches.length },
+    { id: "SUMULAS_PENDENTES", label: "Súmulas Pendentes", count: pendingScoresheets.length },
+    { id: "HISTORICO", label: "Histórico de Jogos", count: finishedMatches.length },
+  ];
+
+  const currentList = activeTab === "ESCALAS" ? scheduledMatches : activeTab === "SUMULAS_PENDENTES" ? pendingScoresheets : finishedMatches;
 
   return (
     <DashboardLayout>
-      {/* Grid de Cards com Indicadores Relevantes para o Árbitro */}
+      {/* Indicadores do Árbitro */}
       <section aria-label="Indicadores do árbitro" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           label="Partidas Escaladas"
-          value={0}
+          value={scheduledMatches.length}
           meta="Designadas"
           accent="sky"
           icon={
@@ -35,8 +76,8 @@ export function RefereeDashboardView() {
 
         <StatCard
           label="Súmulas Pendentes"
-          value={0}
-          meta="Aguardando envio"
+          value={pendingScoresheets.length}
+          meta="Aguardando encerramento"
           accent="amber"
           icon={
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -51,8 +92,8 @@ export function RefereeDashboardView() {
 
         <StatCard
           label="Jogos Apitados"
-          value={0}
-          meta="Temporada 2026"
+          value={finishedMatches.length}
+          meta="Súmulas encerradas"
           accent="emerald"
           icon={
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -63,8 +104,8 @@ export function RefereeDashboardView() {
 
         <StatCard
           label="Próxima Escala"
-          value="—"
-          meta="Sem jogos"
+          value={nextMatch ? `${nextMatch.timeCasaSigla} × ${nextMatch.timeVisitanteSigla}` : "—"}
+          meta={nextMatch ? formatDateTimeBR(nextMatch.dataHora) : "Sem jogos agendados"}
           accent="slate"
           icon={
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -74,14 +115,14 @@ export function RefereeDashboardView() {
         />
       </section>
 
-      {/* Seção Principal do Árbitro com Visualização em Abas */}
+      {/* Seção Principal em Abas */}
       <section className="rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900 overflow-hidden">
         <div
           role="tablist"
           aria-label="Seções de arbitragem"
           className="flex flex-col sm:flex-row border-b border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/40"
         >
-          {REFEREE_TABS.map((tab) => {
+          {tabs.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
               <button
@@ -97,24 +138,75 @@ export function RefereeDashboardView() {
                 }`}
               >
                 <span>{tab.label}</span>
-                {tab.badge && (
-                  <span className="rounded-md bg-sky-100 px-1.5 py-0.5 mono-meta text-[9px] font-semibold text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">{tab.badge}</span>
-                )}
+                <span className="rounded-full bg-slate-200/80 px-2 py-0.5 mono-meta text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">{tab.count}</span>
               </button>
             );
           })}
         </div>
 
         <div role="tabpanel" className="p-5 sm:p-6">
-          <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-8 text-center dark:border-slate-800 dark:bg-slate-950/40">
-            <span className="mono-meta text-[11px] font-semibold text-sky-600 dark:text-sky-400">
-              Módulo em Desenvolvimento • {REFEREE_TABS.find((t) => t.id === activeTab)?.label}
-            </span>
-            <h2 className="mt-2 text-lg font-bold text-slate-900 dark:text-white">{REFEREE_TABS.find((t) => t.id === activeTab)?.label}</h2>
-            <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-500 dark:text-slate-400">
-              A visualização detalhada desta aba será integrada assim que o fluxo de escalas e súmulas digitais for conectado.
-            </p>
-          </div>
+          {isLoading ? (
+            <div className="h-40 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" />
+          ) : currentList.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-8 text-center dark:border-slate-800 dark:bg-slate-950/40">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">Nenhuma partida nesta categoria</h2>
+              <p className="mx-auto mt-1 max-w-md text-xs text-slate-500 dark:text-slate-400">
+                Quando você for designado para apitar partidas em campeonatos, elas aparecerão aqui com acesso direto à súmula.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {currentList.map((match) => {
+                const isFinished = match.status === "FINALIZADA";
+                return (
+                  <article key={match.id} className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-950/40 space-y-3">
+                    <div className="flex items-center justify-between gap-2 text-[10px]">
+                      <span className="mono-meta font-semibold text-sky-600 dark:text-sky-400">
+                        {match.modalidade ? `${MODALIDADE_LABELS[match.modalidade]} • ` : ""}
+                        {FASE_PARTIDA_LABELS[match.fase]}
+                      </span>
+                      <span
+                        className={`rounded border px-2 py-0.5 mono-meta font-bold ${
+                          isFinished
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400"
+                            : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400"
+                        }`}
+                      >
+                        {isFinished ? "Encerrada" : match.status === "EM_ANDAMENTO" ? "Rascunho em aberto" : "Agendada"}
+                      </span>
+                    </div>
+
+                    {match.campeonatoNome && <p className="truncate text-xs font-medium text-slate-500 dark:text-slate-400">{match.campeonatoNome}</p>}
+
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-sm font-bold text-slate-900 dark:text-white">{match.timeCasaNome}</span>
+
+                      <span className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs font-bold text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white shrink-0">
+                        {isFinished ? `${match.placarCasa ?? 0} × ${match.placarVisitante ?? 0}` : "VS"}
+                      </span>
+
+                      <span className="truncate text-sm font-bold text-slate-900 dark:text-white text-right">{match.timeVisitanteNome}</span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/60 dark:border-slate-800">
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                        <p>{formatDateTimeBR(match.dataHora)}</p>
+                        <p className="truncate max-w-[180px]">{match.localNome ?? "Local a definir"}</p>
+                      </div>
+
+                      <Link
+                        to={`/partidas/${match.id}/sumula`}
+                        state={{ match }}
+                        className="inline-flex items-center justify-center rounded-lg bg-sky-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-sky-500 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
+                      >
+                        {isFinished ? "Ver Súmula" : "Preencher Súmula"}
+                      </Link>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </div>
       </section>
     </DashboardLayout>

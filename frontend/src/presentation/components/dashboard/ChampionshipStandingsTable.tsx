@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { FASE_PARTIDA_LABELS, type LinhaClassificacao, type Partida, type StatusPartida } from "../../../domain/sports.types";
 
 interface ChampionshipStandingsTableProps {
@@ -196,6 +197,10 @@ export function ChampionshipStandingsTable({ standings, matches, title }: Champi
                   <span>{formatMatchDate(match.dataHora)}</span>
                   <span className="truncate max-w-[180px]">{match.localNome ?? "Local a definir"}</span>
                 </div>
+
+                <Link to={`/partidas/${match.id}/sumula`} state={{ match }} className="mono-meta text-[10px] font-bold text-sky-600 hover:underline dark:text-sky-400">
+                  {match.status === "FINALIZADA" ? "Ver Súmula →" : "Abrir Súmula →"}
+                </Link>
               </div>
             ))}
           </div>

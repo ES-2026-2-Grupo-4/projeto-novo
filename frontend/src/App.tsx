@@ -15,6 +15,7 @@ import { RegisterPage } from "./presentation/pages/RegisterPage";
 import { VerifyAccountPage } from "./presentation/pages/VerifyAccountPage";
 import { ProtectedRoute } from "./presentation/routes/ProtectedRoute";
 import { LandingPage } from "./presentation/pages/LandingPage";
+import { MatchScoresheetPage } from "./presentation/pages/MatchScoresheetPage";
 
 export function App() {
   return (
@@ -36,6 +37,7 @@ export function App() {
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/campeonatos/:id" element={<ChampionshipDetailsPage />} />
               <Route path="/times/:id" element={<TeamDetailsPage />} />
+              <Route path="/partidas/:matchId/sumula" element={<MatchScoresheetPage />} />
 
               {/* Rotas exclusivas de DIRIGENTE */}
               <Route element={<ProtectedRoute allowedRoles={["DIRIGENTE"]} />}>
