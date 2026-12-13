@@ -52,9 +52,10 @@ public class SecurityConfig {
                         // ---- Escrita protegida (T05, T09) ----
                         // Nota: exige que um filtro JWT popule o SecurityContext, caso contrário
                         // retornará 401
-                        .requestMatchers(HttpMethod.POST, "/api/v1/matches/*/scoresheet/**").authenticated()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/matches/*/scoresheet").authenticated()
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/matches/*/statistics").authenticated()
+                        // ---- Escrita validada via AuthService / UsuarioAutenticado ----
+                        .requestMatchers(HttpMethod.POST, "/api/v1/matches/*/scoresheet/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/matches/*/scoresheet").permitAll()
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/matches/*/statistics").permitAll()
 
                         // ---- Demais rotas ----
                         // Validação de Bearer Token ocorre via UsuarioAutenticado / AuthService

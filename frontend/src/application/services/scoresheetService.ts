@@ -1,8 +1,11 @@
 import type {
   Campeonato,
   EscalacoesDaPartida,
+  FasePartida,
+  Modalidade,
   Partida,
   RegistrarSumulaRequestDTO,
+  StatusPartida,
   Sumula,
 } from "../../domain/sports.types";
 import { apiClient, HttpError } from "../../infrastructure/http/apiClient";
@@ -15,6 +18,46 @@ export interface MatchScoresheetContext {
   championship: Campeonato | null;
   lineups: EscalacoesDaPartida;
   scoresheet: Sumula | null;
+}
+
+interface BackendPartidaDTO {
+  id: string;
+  campeonatoId: string;
+  fase?: FasePartida;
+  rodada?: number;
+  grupo?: string | null;
+  posicaoNaChave?: number | null;
+  mandante: { id: string; nome: string; sigla: string };
+  visitante: { id: string; nome: string; sigla: string };
+  dataHora?: string | null;
+  localId?: string | null;
+  arbitroId?: string | null;
+  status: StatusPartida;
+  vencedorId?: string | null;
+}
+
+function mapBackendPartida(
+  dto: BackendPartidaDTO,
+  championship?: Pick<Campeonato, "nome" | "modalidade">,
+): Partida {
+  return {
+    id: dto.id,
+    campeonatoId: dto.campeonatoId,
+    campeonatoNome: championship?.nome,
+    modalidade: championship?.modalidade,
+    fase: dto.fase ?? "PONTOS_CORRIDOS",
+    rodada: dto.rodada ?? 1,
+    timeCasaId: dto.mandante.id,
+    timeCasaNome: dto.mandante.nome,
+    timeCasaSigla: dto.mandante.sigla,
+    timeVisitanteId: dto.visitante.id,
+    timeVisitanteNome: dto.visitante.nome,
+    timeVisitanteSigla: dto.visitante.sigla,
+    dataHora: dto.dataHora ?? undefined,
+    localNome: dto.localId ?? undefined,
+    arbitroId: dto.arbitroId ?? undefined,
+    status: dto.status,
+  };
 }
 
 export const scoresheetService = {
@@ -42,11 +85,19 @@ export const scoresheetService = {
    * Salva ou atualiza o rascunho da súmula (POST /api/v1/matches/{matchId}/scoresheet).
    */
   async saveDraft(matchId: string, payload: RegistrarSumulaRequestDTO): Promise<Sumula> {
+    const normalizedPayload: RegistrarSumulaRequestDTO = {
+      golsMandante: Math.min(32767, Math.max(0, Number(payload.golsMandante) || 0)),
+      golsVisitante: Math.min(32767, Math.max(0, Number(payload.golsVisitante) || 0)),
+      parciais: payload.parciais ?? [],
+      observacoes: payload.observacoes?.trim() ? payload.observacoes.trim().slice(0, 1000) : null,
+      eventos: payload.eventos ?? [],
+    };
+
     if (USE_MOCK) {
-      return mockDatabase.saveScoresheetDraft(matchId, payload);
+      return mockDatabase.saveScoresheetDraft(matchId, normalizedPayload);
     }
 
-    return apiClient.post<Sumula>(`/matches/${matchId}/scoresheet`, payload, {
+    return apiClient.post<Sumula>(`/matches/${matchId}/scoresheet`, normalizedPayload, {
       requiresAuth: true,
     });
   },
@@ -80,28 +131,80 @@ export const scoresheetService = {
   },
 
   /**
-   * Lista as partidas atribuídas ao árbitro autenticado.
+   * Lista campeonatos e partidas estritamente designadas ao árbitro autenticado,
+   * respeitando SumulaService.validarPermissao().
    */
-  async listRefereeMatches(): Promise<Partida[]> {
+  async listAssignedMatchesByChampionship(refereeUserId: string): Promise<{
+    championships: Campeonato[];
+    matches: Partida[];
+  }> {
+    if (USE_MOCK) {
+      const matches = await mockDatabase.listRefereeMatches();
+      const publicList = await mockDatabase.listPublicActiveChampionships();
+      const championships = publicList.map((item) => item.championship);
+      return { championships, matches };
+    }
+
+    const publicChamps = await apiClient.get<
+      Array<{ championship?: Campeonato } & Campeonato>
+    >("/championships/public", { requiresAuth: false });
+
+    const allChampionships: Campeonato[] = publicChamps.map((item) =>
+      item.championship ? item.championship : item,
+    );
+
+    const matchesPerChamp = await Promise.all(
+      allChampionships.map(async (champ) => {
+        try {
+          const dtos = await apiClient.get<BackendPartidaDTO[]>(
+            `/championships/${champ.id}/matches`,
+            { requiresAuth: false },
+          );
+          return dtos.map((dto) =>
+            mapBackendPartida(dto, { nome: champ.nome, modalidade: champ.modalidade }),
+          );
+        } catch {
+          return [];
+        }
+      }),
+    );
+
+    const assignedMatches = matchesPerChamp
+      .flat()
+      .filter((m) => m.arbitroId === refereeUserId);
+
+    const champIdsWithMatches = new Set(assignedMatches.map((m) => m.campeonatoId));
+    const assignedChampionships = allChampionships.filter((c) =>
+      champIdsWithMatches.has(c.id),
+    );
+
+    return {
+      championships: assignedChampionships,
+      matches: assignedMatches,
+    };
+  },
+
+  /**
+   * Mantido para compatibilidade com RefereeDashboardView caso já esteja sendo chamado lá.
+   */
+  async listRefereeMatches(refereeUserId?: string): Promise<Partida[]> {
     if (USE_MOCK) {
       return mockDatabase.listRefereeMatches();
     }
-
-    // Quando o endpoint de escalas do árbitro estiver exposto no backend, consome diretamente:
-    try {
-      return await apiClient.get<Partida[]>("/matches/referee/me", { requiresAuth: true });
-    } catch (err) {
-      if (err instanceof HttpError && (err.status === 404 || err.status === 405)) {
-        return [];
-      }
-      throw err;
+    if (!refereeUserId) {
+      return [];
     }
+    const { matches } = await this.listAssignedMatchesByChampionship(refereeUserId);
+    return matches;
   },
 
   /**
    * Carrega o contexto completo da tela de súmula: dados da partida, campeonato, escalações e súmula atual.
    */
-  async loadMatchScoresheetContext(matchId: string, fallbackMatch?: Partida): Promise<MatchScoresheetContext> {
+  async loadMatchScoresheetContext(
+    matchId: string,
+    fallbackMatch?: Partida,
+  ): Promise<MatchScoresheetContext> {
     if (USE_MOCK) {
       const [ctx, scoresheet] = await Promise.all([
         mockDatabase.getMatchContext(matchId),
@@ -115,13 +218,20 @@ export const scoresheetService = {
       };
     }
 
-    const [lineups, scoresheet] = await Promise.all([
+    const [lineups, scoresheet, partidaDto] = await Promise.all([
       this.getMatchLineups(matchId),
       this.getScoresheet(matchId),
+      fallbackMatch
+        ? Promise.resolve(null)
+        : apiClient
+            .get<BackendPartidaDTO>(`/matches/${matchId}`, { requiresAuth: false })
+            .catch(() => null),
     ]);
 
     let championship: Campeonato | null = null;
-    const champId = scoresheet?.campeonatoId ?? fallbackMatch?.campeonatoId;
+    const champId =
+      scoresheet?.campeonatoId ?? fallbackMatch?.campeonatoId ?? partidaDto?.campeonatoId;
+
     if (champId) {
       try {
         championship = await apiClient.get<Campeonato>(`/championships/${champId}`, {
@@ -132,7 +242,16 @@ export const scoresheetService = {
       }
     }
 
-    const match: Partida = fallbackMatch ?? {
+    const baseMatch =
+      fallbackMatch ??
+      (partidaDto
+        ? mapBackendPartida(partidaDto, {
+            nome: championship?.nome ?? "",
+            modalidade: (championship?.modalidade ?? "FUTSAL") as Modalidade,
+          })
+        : null);
+
+    const match: Partida = baseMatch ?? {
       id: matchId,
       campeonatoId: champId ?? "",
       campeonatoNome: championship?.nome,

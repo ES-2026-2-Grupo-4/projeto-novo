@@ -16,6 +16,7 @@ import { VerifyAccountPage } from "./presentation/pages/VerifyAccountPage";
 import { ProtectedRoute } from "./presentation/routes/ProtectedRoute";
 import { LandingPage } from "./presentation/pages/LandingPage";
 import { MatchScoresheetPage } from "./presentation/pages/MatchScoresheetPage";
+import { CreateScoresheetPage } from "./presentation/pages/CreateScoresheetPage";
 
 export function App() {
   return (
@@ -50,6 +51,11 @@ export function App() {
               {/* Rotas exclusivas de ORGANIZADOR */}
               <Route element={<ProtectedRoute allowedRoles={["ORGANIZADOR"]} />}>
                 <Route path="/campeonatos/novo" element={<CreateChampionshipPage />} />
+              </Route>
+
+              {/* Rotas exclusivas de ARBITRO */}
+              <Route element={<ProtectedRoute allowedRoles={["ARBITRO"]} />}>
+                <Route path="/sumulas/nova" element={<CreateScoresheetPage />} />
               </Route>
             </Route>
 

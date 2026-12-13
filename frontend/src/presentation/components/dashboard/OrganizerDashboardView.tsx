@@ -26,10 +26,7 @@ export function OrganizerDashboardView() {
 
     async function loadOrganizerOverview() {
       try {
-        const [champsData, regsData] = await Promise.all([
-          organizerService.listMyChampionships(),
-          organizerService.listPendingRegistrations(),
-        ]);
+        const [champsData, regsData] = await Promise.all([organizerService.listMyChampionships(), organizerService.listPendingRegistrations()]);
         if (isMounted) {
           setChampionships(champsData);
           setRegistrations(regsData);
@@ -47,9 +44,7 @@ export function OrganizerDashboardView() {
     };
   }, []);
 
-  const openChampionshipsCount = championships.filter(
-    (c) => c.status === "INSCRICOES_ABERTAS" || c.status === "EM_ANDAMENTO",
-  ).length;
+  const openChampionshipsCount = championships.filter((c) => c.status === "INSCRICOES_ABERTAS" || c.status === "EM_ANDAMENTO").length;
   const totalOccupiedSlots = championships.reduce((acc, c) => acc + c.vagasOcupadas, 0);
   const totalMaxSlots = championships.reduce((acc, c) => acc + c.maxTimes, 0);
   const totalVenuesCount = championships.reduce((acc, c) => acc + c.locais.length, 0);
@@ -62,13 +57,7 @@ export function OrganizerDashboardView() {
           to={`/campeonatos/${championships[0].id}`}
           className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
         >
-          <svg
-            className="h-4 w-4 text-sky-600 dark:text-sky-400"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
+          <svg className="h-4 w-4 text-sky-600 dark:text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -135,11 +124,7 @@ export function OrganizerDashboardView() {
           icon={
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"
-              />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
             </svg>
           }
         />
@@ -190,9 +175,7 @@ export function OrganizerDashboardView() {
                   </span>
                 )}
                 {tab.badge && (
-                  <span className="rounded-md bg-sky-100 px-1.5 py-0.5 mono-meta text-[9px] font-semibold text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">
-                    {tab.badge}
-                  </span>
+                  <span className="rounded-md bg-sky-100 px-1.5 py-0.5 mono-meta text-[9px] font-semibold text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">{tab.badge}</span>
                 )}
                 {tab.id === "SOLICITACOES" && (
                   <span className="rounded-full bg-amber-100 px-2 py-0.5 mono-meta text-[10px] font-bold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
@@ -218,41 +201,26 @@ export function OrganizerDashboardView() {
           {organizerTab === "SOLICITACOES" && (
             <div className="space-y-5">
               <div>
-                <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-                  Solicitações de Inscrição Pendentes
-                </h2>
+                <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">Solicitações de Inscrição Pendentes</h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Clique em uma solicitação para inspecionar o elenco completo do time e aprovar ou reprovar a
-                  participação.
+                  Clique em uma solicitação para inspecionar o elenco completo do time e aprovar ou reprovar a participação.
                 </p>
               </div>
 
               {pendingRegistrations.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-10 text-center dark:border-slate-800 dark:bg-slate-950/40">
-                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                    Nenhuma solicitação pendente no momento
-                  </p>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    Novos pedidos enviados pelos dirigentes aparecerão automaticamente aqui.
-                  </p>
+                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">Nenhuma solicitação pendente no momento</p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Novos pedidos enviados pelos dirigentes aparecerão automaticamente aqui.</p>
                 </div>
               ) : (
                 <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
                   <table className="w-full min-w-[720px] border-collapse text-left">
                     <thead>
                       <tr className="border-b border-slate-200 bg-slate-50/80 dark:border-slate-800 dark:bg-slate-950/60">
-                        <th className="py-3.5 pl-4 pr-3 mono-meta text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                          Equipe
-                        </th>
-                        <th className="px-3 py-3.5 mono-meta text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                          Campeonato Pretendido
-                        </th>
-                        <th className="px-3 py-3.5 mono-meta text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                          Dirigente
-                        </th>
-                        <th className="py-3.5 pl-3 pr-4 text-right mono-meta text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                          Análise
-                        </th>
+                        <th className="py-3.5 pl-4 pr-3 mono-meta text-[10px] font-semibold text-slate-500 dark:text-slate-400">Equipe</th>
+                        <th className="px-3 py-3.5 mono-meta text-[10px] font-semibold text-slate-500 dark:text-slate-400">Campeonato Pretendido</th>
+                        <th className="px-3 py-3.5 mono-meta text-[10px] font-semibold text-slate-500 dark:text-slate-400">Dirigente</th>
+                        <th className="py-3.5 pl-3 pr-4 text-right mono-meta text-[10px] font-semibold text-slate-500 dark:text-slate-400">Análise</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
@@ -265,23 +233,15 @@ export function OrganizerDashboardView() {
                               </span>
                               <div>
                                 <p className="font-semibold text-slate-900 dark:text-white">{reg.timeNome}</p>
-                                <span className="mono-meta text-[10px] text-sky-600 dark:text-sky-400">
-                                  {MODALIDADE_LABELS[reg.campeonatoModalidade]}
-                                </span>
+                                <span className="mono-meta text-[10px] text-sky-600 dark:text-sky-400">{MODALIDADE_LABELS[reg.campeonatoModalidade]}</span>
                               </div>
                             </div>
                           </td>
                           <td className="px-3 py-3.5">
                             <p className="font-medium text-slate-800 dark:text-slate-200">{reg.campeonatoNome}</p>
-                            {reg.observacao && (
-                              <p className="truncate max-w-xs text-xs text-slate-500 dark:text-slate-400">
-                                "{reg.observacao}"
-                              </p>
-                            )}
+                            {reg.observacao && <p className="truncate max-w-xs text-xs text-slate-500 dark:text-slate-400">"{reg.observacao}"</p>}
                           </td>
-                          <td className="px-3 py-3.5 text-xs text-slate-600 dark:text-slate-300">
-                            {reg.dirigenteNome}
-                          </td>
+                          <td className="px-3 py-3.5 text-xs text-slate-600 dark:text-slate-300">{reg.dirigenteNome}</td>
                           <td className="py-3.5 pl-3 pr-4 text-right">
                             <Link
                               to={`/times/${reg.timeId}?registrationId=${encodeURIComponent(reg.id)}`}
@@ -301,30 +261,20 @@ export function OrganizerDashboardView() {
 
           {organizerTab === "AGENDA" && (
             <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-8 text-center dark:border-slate-800 dark:bg-slate-950/40">
-              <span className="mono-meta text-[11px] font-semibold text-sky-600 dark:text-sky-400">
-                Módulo em Desenvolvimento • Agenda de Jogos
-              </span>
-              <h2 className="mt-2 text-lg font-bold text-slate-900 dark:text-white">
-                Tabela de Partidas e Chaveamento
-              </h2>
+              <span className="mono-meta text-[11px] font-semibold text-sky-600 dark:text-sky-400">Módulo em Desenvolvimento • Agenda de Jogos</span>
+              <h2 className="mt-2 text-lg font-bold text-slate-900 dark:text-white">Tabela de Partidas e Chaveamento</h2>
               <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-500 dark:text-slate-400">
-                Em breve você poderá gerar confrontos automaticamente, definir datas, horários, locais e escalar
-                árbitros para cada rodada.
+                Em breve você poderá gerar confrontos automaticamente, definir datas, horários, locais e escalar árbitros para cada rodada.
               </p>
             </div>
           )}
 
           {organizerTab === "SUMULAS" && (
             <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-8 text-center dark:border-slate-800 dark:bg-slate-950/40">
-              <span className="mono-meta text-[11px] font-semibold text-sky-600 dark:text-sky-400">
-                Módulo em Desenvolvimento • Súmulas de Partidas
-              </span>
-              <h2 className="mt-2 text-lg font-bold text-slate-900 dark:text-white">
-                Homologação e Histórico de Súmulas
-              </h2>
+              <span className="mono-meta text-[11px] font-semibold text-sky-600 dark:text-sky-400">Módulo em Desenvolvimento • Súmulas de Partidas</span>
+              <h2 className="mt-2 text-lg font-bold text-slate-900 dark:text-white">Homologação e Histórico de Súmulas</h2>
               <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-500 dark:text-slate-400">
-                Em breve você poderá consultar placares oficiais enviados pelos árbitros, ocorrências disciplinares e
-                estatísticas consolidadas das partidas.
+                Em breve você poderá consultar placares oficiais enviados pelos árbitros, ocorrências disciplinares e estatísticas consolidadas das partidas.
               </p>
             </div>
           )}

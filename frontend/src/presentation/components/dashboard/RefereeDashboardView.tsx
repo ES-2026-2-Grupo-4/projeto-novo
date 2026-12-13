@@ -54,8 +54,19 @@ export function RefereeDashboardView() {
 
   const currentList = activeTab === "ESCALAS" ? scheduledMatches : activeTab === "SUMULAS_PENDENTES" ? pendingScoresheets : finishedMatches;
 
+  const headerActions = (
+    <>
+      <Link
+        to="/sumulas/nova"
+        className="inline-flex items-center justify-center gap-2 rounded-lg bg-sky-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-sky-500 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
+      >
+        <span>+ Cadastrar Súmula</span>
+      </Link>
+    </>
+  );
+
   return (
-    <DashboardLayout>
+    <DashboardLayout actions={headerActions}>
       {/* Indicadores do Árbitro */}
       <section aria-label="Indicadores do árbitro" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
