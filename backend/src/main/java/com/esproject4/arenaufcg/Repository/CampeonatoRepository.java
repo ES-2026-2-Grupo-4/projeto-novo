@@ -18,13 +18,26 @@ import jakarta.persistence.LockModeType;
 
 public interface CampeonatoRepository extends JpaRepository<Campeonato, UUID> {
 
+    // Serializa alterações do elenco inclusive entre inscrições do mesmo
+    // campeonato.
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT i.campeonato FROM Inscricao i WHERE i.id = :inscricaoId")
-    Optional<Campeonato> bloquearPorInscricao(@Param("inscricaoId") UUID inscricaoId);
+    @Query("select c from Campeonato c where c.id = (select i.campeonato.id from Inscricao i where i.id = :id)")
+    Optional<Campeonato> bloquearPorInscricao(@Param("id") UUID id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT ae.inscricao.campeonato FROM AtletaElenco ae WHERE ae.id = :entradaId")
-    Optional<Campeonato> bloquearPorEntrada(@Param("entradaId") UUID entradaId);
+    @Query("select c from Campeonato c where c.id = (select e.campeonatoId from AtletaElenco e where e.id = :id)")
+    Optional<Campeonato> bloquearPorEntrada(@Param("id") UUID id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT c FROM Campeonato c
+            WHERE c.id = (
+                SELECT p.campeonato.id FROM Partida p
+                WHERE p.id = :partidaId
+            )
+            """)
+    Optional<Campeonato> bloquearPorPartida(
+            @Param("partidaId") UUID partidaId);
 
     @Query("""
                 SELECT DISTINCT c FROM Campeonato c
@@ -67,4 +80,5 @@ public interface CampeonatoRepository extends JpaRepository<Campeonato, UUID> {
             """)
     List<Campeonato> findAllByStatusInAndAtivoTrueOrderByDataInicioAsc(
             @Param("statuses") Collection<StatusCampeonato> statuses);
+
 }
