@@ -1,6 +1,7 @@
 package com.esproject4.arenaufcg.Repository;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -26,6 +27,15 @@ public interface HistoricoTimeCampeonatoRepository
             AND h.campeonato.id = :championshipId
             """)
     boolean existsByTeamIdAndChampionshipId(
+            @Param("teamId") UUID teamId,
+            @Param("championshipId") UUID championshipId);
+
+    @Query("""
+            SELECT h FROM TeamChampionshipHistory h
+            WHERE h.time.id = :teamId
+            AND h.campeonato.id = :championshipId
+            """)
+    Optional<TeamChampionshipHistory> buscarHistorico(
             @Param("teamId") UUID teamId,
             @Param("championshipId") UUID championshipId);
 }
