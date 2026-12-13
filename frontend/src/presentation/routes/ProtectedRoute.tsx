@@ -1,8 +1,15 @@
-import { Navigate, Outlet } from 'react-router';
-import { useAuth } from '../../application/contexts/AuthContext';
+import { Navigate, Outlet, useLocation } from "react-router";
+import { useAuth } from "../../application/contexts/AuthContext";
+import type { UserRole } from "../../domain/auth.types";
 
-export function ProtectedRoute() {
-  const { isAuthenticated, isLoading } = useAuth();
+interface ProtectedRouteProps {
+  allowedRoles?: UserRole[];
+  redirectTo?: string;
+}
+
+export function ProtectedRoute({ allowedRoles, redirectTo = "/dashboard" }: ProtectedRouteProps) {
+  const { isAuthenticated, isLoading, role } = useAuth();
+  const location = useLocation();
 
   if (isLoading) {
     return (
@@ -12,5 +19,15 @@ export function ProtectedRoute() {
     );
   }
 
-  return isAuthenticated ? <Outlet /> : <Navigate to="/login" replace />;
+  if (!isAuthenticated) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  if (allowedRoles && allowedRoles.length > 0) {
+    if (!role || !allowedRoles.includes(role)) {
+      return <Navigate to={redirectTo} replace />;
+    }
+  }
+
+  return <Outlet />;
 }

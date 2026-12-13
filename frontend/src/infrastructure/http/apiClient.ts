@@ -1,3 +1,5 @@
+import { ROLE_SESSION_KEY, TOKEN_SESSION_KEY } from "../../application/contexts/AuthContext";
+
 export class HttpError extends Error {
   public readonly status: number;
   public readonly code?: string;
@@ -30,7 +32,7 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
   }
 
   if (requiresAuth) {
-    const token = localStorage.getItem("@arena:token");
+    const token = sessionStorage.getItem(TOKEN_SESSION_KEY);
     if (!token) {
       throw new HttpError(401, "Sessão expirada ou usuário não autenticado.", null, "NAO_AUTENTICADO");
     }
@@ -54,7 +56,8 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
 
   if (!response.ok) {
     if (response.status === 401 && requiresAuth) {
-      localStorage.removeItem("@arena:token");
+      sessionStorage.removeItem(TOKEN_SESSION_KEY);
+      sessionStorage.removeItem(ROLE_SESSION_KEY);
     }
 
     const record = data && typeof data === "object" ? (data as Record<string, unknown>) : null;

@@ -31,16 +31,24 @@ export function App() {
             <Route path="/verificar-conta" element={<VerifyAccountPage />} />
             <Route path="/redefinir-senha" element={<ForgotPasswordPage />} />
 
-            {/* Rotas Protegidas */}
+            {/* Rotas Protegidas (qualquer usuário autenticado) */}
             <Route element={<ProtectedRoute />}>
               <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/times/novo" element={<CreateTeamPage />} />
-              <Route path="/atletas/novo" element={<CreateAthletePage />} />
-              <Route path="/staff/novo" element={<CreateStaffPage />} />
-              <Route path="/campeonatos/novo" element={<CreateChampionshipPage />} />
               <Route path="/campeonatos/:id" element={<ChampionshipDetailsPage />} />
               <Route path="/times/:id" element={<TeamDetailsPage />} />
-              <Route path="/times/:id/inscrever" element={<TeamChampionshipRegistrationPage />} />
+
+              {/* Rotas exclusivas de DIRIGENTE */}
+              <Route element={<ProtectedRoute allowedRoles={["DIRIGENTE"]} />}>
+                <Route path="/times/novo" element={<CreateTeamPage />} />
+                <Route path="/atletas/novo" element={<CreateAthletePage />} />
+                <Route path="/staff/novo" element={<CreateStaffPage />} />
+                <Route path="/times/:id/inscrever" element={<TeamChampionshipRegistrationPage />} />
+              </Route>
+
+              {/* Rotas exclusivas de ORGANIZADOR */}
+              <Route element={<ProtectedRoute allowedRoles={["ORGANIZADOR"]} />}>
+                <Route path="/campeonatos/novo" element={<CreateChampionshipPage />} />
+              </Route>
             </Route>
 
             {/* Fallback */}
