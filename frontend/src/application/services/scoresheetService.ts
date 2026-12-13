@@ -1,5 +1,6 @@
 import type {
   Campeonato,
+  EscalacaoPartida,
   EscalacoesDaPartida,
   FasePartida,
   Modalidade,
@@ -117,17 +118,56 @@ export const scoresheetService = {
   },
 
   /**
-   * Busca as escalações dos dois times na partida (GET /api/v1/matches/{matchId}/lineups).
+   * Busca as escalações dos dois times na partida usando o endpoint real por equipe:
+   * GET /api/v1/matches/{matchId}/lineups/{teamId}
    */
-  async getMatchLineups(matchId: string): Promise<EscalacoesDaPartida> {
+  async getMatchLineups(
+    matchId: string,
+    mandanteId?: string,
+    visitanteId?: string,
+  ): Promise<EscalacoesDaPartida> {
     if (USE_MOCK) {
       const ctx = await mockDatabase.getMatchContext(matchId);
       return ctx.lineups;
     }
 
-    return apiClient.get<EscalacoesDaPartida>(`/matches/${matchId}/lineups`, {
-      requiresAuth: true,
-    });
+    let resolvedMandanteId = mandanteId;
+    let resolvedVisitanteId = visitanteId;
+
+    // Se os IDs dos times não foram informados, busca os dados da partida primeiro
+    if (!resolvedMandanteId || !resolvedVisitanteId) {
+      const partidaDto = await apiClient.get<BackendPartidaDTO>(`/matches/${matchId}`, {
+        requiresAuth: false,
+      });
+      resolvedMandanteId = partidaDto.mandante.id;
+      resolvedVisitanteId = partidaDto.visitante.id;
+    }
+
+    const fetchTeamLineup = async (teamId: string): Promise<EscalacaoPartida | null> => {
+      try {
+        return await apiClient.get<EscalacaoPartida>(
+          `/matches/${matchId}/lineups/${teamId}`,
+          { requiresAuth: true },
+        );
+      } catch (err) {
+        if (err instanceof HttpError && err.status === 404) {
+          return null;
+        }
+        throw err;
+      }
+    };
+
+    const [mandante, visitante] = await Promise.all([
+      fetchTeamLineup(resolvedMandanteId),
+      fetchTeamLineup(resolvedVisitanteId),
+    ]);
+
+    return {
+      partidaId: matchId,
+      fechada: Boolean(mandante?.fechada && visitante?.fechada),
+      mandante,
+      visitante,
+    };
   },
 
   /**
@@ -218,8 +258,7 @@ export const scoresheetService = {
       };
     }
 
-    const [lineups, scoresheet, partidaDto] = await Promise.all([
-      this.getMatchLineups(matchId),
+    const [scoresheet, partidaDto] = await Promise.all([
       this.getScoresheet(matchId),
       fallbackMatch
         ? Promise.resolve(null)
@@ -227,6 +266,11 @@ export const scoresheetService = {
             .get<BackendPartidaDTO>(`/matches/${matchId}`, { requiresAuth: false })
             .catch(() => null),
     ]);
+
+    const mandanteId = fallbackMatch?.timeCasaId ?? partidaDto?.mandante.id;
+    const visitanteId = fallbackMatch?.timeVisitanteId ?? partidaDto?.visitante.id;
+
+    const lineups = await this.getMatchLineups(matchId, mandanteId, visitanteId);
 
     let championship: Campeonato | null = null;
     const champId =

@@ -16,6 +16,7 @@ import com.esproject4.arenaufcg.Model.AtletaEscalado;
 import com.esproject4.arenaufcg.Model.Escalacao;
 import com.esproject4.arenaufcg.Repository.AtletaRepository;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 // Monta o EscalacaoResponseDTO buscando nome e idade dos atletas (T06) numa consulta só.
@@ -26,6 +27,7 @@ public class MontadorEscalacao {
     private final AtletaRepository atletaRepository;
     private final Clock clock;
 
+    @Transactional
     public EscalacaoResponseDTO montar(Escalacao escalacao) {
         List<UUID> ids = escalacao.getAtletas().stream().map(AtletaEscalado::getAtletaId).toList();
         Map<UUID, Atleta> atletasPorId = atletaRepository.findAllById(ids).stream()

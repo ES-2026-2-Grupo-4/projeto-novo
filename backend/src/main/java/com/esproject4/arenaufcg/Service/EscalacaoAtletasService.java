@@ -54,13 +54,26 @@ public class EscalacaoAtletasService {
     @Transactional
     public Escalacao ver(UUID partidaId, UUID timeId, UUID usuarioId) {
         Partida partida = buscarPartida(partidaId);
-        Time time = permissaoPartida.exigirDirigenteDoTime(partida, timeId, usuarioId);
-        return buscarOuCriar(partida, time);
+
+        boolean isArbitroOuOrganizador = usuarioId.equals(partida.getArbitroId())
+                || usuarioId.equals(partida.getCampeonato().getOrganizadorId());
+
+        Escalacao escalacao;
+        if (isArbitroOuOrganizador) {
+            escalacao = buscarOuCriar(partidaId, timeId);
+        } else {
+            Time time = permissaoPartida.exigirDirigenteDoTime(partida, timeId, usuarioId);
+            escalacao = buscarOuCriar(partida, time);
+        }
+
+        // Inicializa a coleção LAZY enquanto a sessão do Hibernate ainda está aberta
+        escalacao.getAtletas().size();
+        return escalacao;
     }
 
     @Transactional
     public Escalacao adicionarOuAlterarAtleta(UUID partidaId, UUID timeId, UUID atletaId,
-                                              AtletaEscaladoRequestDTO dto, UUID usuarioId) {
+            AtletaEscaladoRequestDTO dto, UUID usuarioId) {
         OffsetDateTime agora = OffsetDateTime.now(clock);
         Partida partida = buscarPartida(partidaId);
 
@@ -84,7 +97,8 @@ public class EscalacaoAtletasService {
                     "O atleta não está apto para esta partida.");
         }
 
-        // 5) e 6) o número da camisa vem do elenco; a entidade confere os limites da modalidade
+        // 5) e 6) o número da camisa vem do elenco; a entidade confere os limites da
+        // modalidade
         escalacao.adicionarOuAlterarAtleta(atletaId, entrada.getNumero(), dto.posicaoNaPartida(),
                 dto.titular(), agora);
         return escalacao;
@@ -116,7 +130,8 @@ public class EscalacaoAtletasService {
                 .orElseGet(() -> escalacaoRepository.save(new Escalacao(partida, time)));
     }
 
-    // Elenco ativo da inscrição APROVADA do time; vazio se o time não tem inscrição aprovada.
+    // Elenco ativo da inscrição APROVADA do time; vazio se o time não tem inscrição
+    // aprovada.
     private List<AtletaElenco> elencoAprovado(Partida partida, UUID timeId) {
         return inscricaoRepository
                 .findByCampeonatoIdAndTimeIdAndStatus(partida.getCampeonato().getId(), timeId, StatusInscricao.APROVADA)
