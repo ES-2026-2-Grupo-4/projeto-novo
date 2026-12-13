@@ -3,11 +3,13 @@ package com.esproject4.arenaufcg.Service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -20,6 +22,7 @@ import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 
 import com.esproject4.arenaufcg.DTO.PunicaoRequestDTO;
 import com.esproject4.arenaufcg.DTO.SuspensaoResponseDTO;
+import com.esproject4.arenaufcg.Event.AtletaSuspensoEvent;
 import com.esproject4.arenaufcg.Exception.RegraNegocioException;
 import com.esproject4.arenaufcg.Model.Atleta;
 import com.esproject4.arenaufcg.Model.AtletaElenco;
@@ -64,6 +67,9 @@ class SuspensaoServiceTest {
 
     private SuspensaoService service;
 
+    // T13: guarda os eventos que o serviço publicou.
+    private final List<Object> eventos = new ArrayList<>();
+
     private UUID organizadorId;
     private Campeonato campeonato;
     private Time time;
@@ -75,7 +81,7 @@ class SuspensaoServiceTest {
         CondicaoAtletaService condicao = new CondicaoAtletaService(atletaRepository, partidaRepository,
                 suspensaoRepository);
         service = new SuspensaoService(suspensaoRepository, campeonatoRepository, atletaRepository, timeRepository,
-                condicao, Clock.fixed(AGORA.toInstant(), ZoneOffset.UTC));
+                condicao, Clock.fixed(AGORA.toInstant(), ZoneOffset.UTC), eventos::add);
 
         organizadorId = UUID.randomUUID();
         campeonato = novoCampeonato("Copa UFCG de Futsal 2026");
@@ -119,6 +125,7 @@ class SuspensaoServiceTest {
         assertEquals(AGORA, resposta.inicio());
         Suspensao salva = suspensaoRepository.findById(resposta.id()).orElseThrow();
         assertEquals(organizadorId, salva.getCriadoPor());
+        assertEquals(List.of(new AtletaSuspensoEvent(atleta.getId(), campeonato.getId(), 2)), eventos);
     }
 
     @Test
@@ -138,6 +145,7 @@ class SuspensaoServiceTest {
                 new PunicaoRequestDTO(null, null, 1, "Sem alvo."), organizadorId));
         assertRegra(422, "ALVO_INVALIDO", () -> service.aplicarPunicao(campeonato.getId(),
                 new PunicaoRequestDTO(atleta.getId(), time.getId(), 1, "Dois alvos."), organizadorId));
+        assertTrue(eventos.isEmpty());
     }
 
     @Test
