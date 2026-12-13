@@ -11,6 +11,7 @@ import com.esproject4.arenaufcg.Model.Partida;
 import com.esproject4.arenaufcg.Model.StatusPartida;
 import com.esproject4.arenaufcg.Model.EstatisticaTimePartida;
 import com.esproject4.arenaufcg.Model.EstatisticaAtletaPartida;
+import com.esproject4.arenaufcg.Model.Escalacao;
 
 public interface AnaliseEstatisticaRepository
         extends Repository<Partida, UUID> {
@@ -41,6 +42,29 @@ public interface AnaliseEstatisticaRepository
         )
         """)
     List<EstatisticaAtletaPartida> buscarEstatisticasAtleta(
+            @Param("campeonatoId") UUID campeonatoId,
+            @Param("atletaId") UUID atletaId,
+            @Param("status") StatusPartida status);
+
+    @Query("""
+        SELECT p FROM Partida p
+        WHERE p.campeonato.id = :campeonatoId
+        AND p.status = :status
+        AND (p.mandante.id = :timeId OR p.visitante.id = :timeId)
+        """)
+    List<Partida> buscarPartidasTime(
+            @Param("campeonatoId") UUID campeonatoId,
+            @Param("timeId") UUID timeId,
+            @Param("status") StatusPartida status);
+
+    @Query("""
+        SELECT DISTINCT e FROM Escalacao e
+        JOIN e.atletas a
+        WHERE e.partida.campeonato.id = :campeonatoId
+        AND e.partida.status = :status
+        AND a.atletaId = :atletaId
+        """)
+    List<Escalacao> buscarEscalacoesAtleta(
             @Param("campeonatoId") UUID campeonatoId,
             @Param("atletaId") UUID atletaId,
             @Param("status") StatusPartida status);
