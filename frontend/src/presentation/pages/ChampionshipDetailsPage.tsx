@@ -42,6 +42,9 @@ export function ChampionshipDetailsPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [isGeneratingMatches, setIsGeneratingMatches] = useState(false);
+  const [showGenerateConfirm, setShowGenerateConfirm] = useState(false);
+  const [seededTeamIds, setSeededTeamIds] = useState<string[]>([]);
 
   async function handleToggleRegistrations(action: "OPEN" | "CLOSE") {
     if (!championship) return;
@@ -52,11 +55,47 @@ export function ChampionshipDetailsPage() {
     try {
       const updated = action === "OPEN" ? await organizerService.openRegistrations(championship.id) : await organizerService.closeRegistrations(championship.id);
       setChampionship(updated);
-      setFeedback(action === "OPEN" ? "Inscrições abertas! Dirigentes já podem solicitar participação." : "Inscrições encerradas com sucesso.");
+      setFeedback(
+        action === "OPEN" ? "Inscrições abertas! Dirigentes já podem solicitar participação." : "Inscrições encerradas com sucesso. Você já pode gerar a tabela de partidas.",
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível alterar o status das inscrições.");
     } finally {
       setIsUpdatingStatus(false);
+    }
+  }
+
+  function toggleSeededTeam(teamId: string) {
+    setSeededTeamIds((prev) => (prev.includes(teamId) ? prev.filter((idItem) => idItem !== teamId) : [...prev, teamId]));
+  }
+
+  async function handleGenerateMatches() {
+    if (!championship) return;
+    setIsGeneratingMatches(true);
+    setError(null);
+    setFeedback(null);
+
+    try {
+      const generatedMatches = await organizerService.generateMatches(championship.id, seededTeamIds.length > 0 ? seededTeamIds : undefined);
+
+      const [updatedChamp, updatedCompetition] = await Promise.all([
+        organizerService.getChampionshipById(championship.id),
+        organizerService.getChampionshipCompetition(championship.id),
+      ]);
+
+      setChampionship(updatedChamp);
+      setCompetition({
+        classificacao: updatedCompetition.classificacao,
+        partidas: updatedCompetition.partidas.length > 0 ? updatedCompetition.partidas : generatedMatches,
+      });
+      setShowGenerateConfirm(false);
+      setSeededTeamIds([]);
+      setActiveTab("CLASSIFICACAO");
+      setFeedback(`Partidas geradas com sucesso (${generatedMatches.length} confrontos criados)! O campeonato agora está em andamento.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Não foi possível gerar as partidas do campeonato.");
+    } finally {
+      setIsGeneratingMatches(false);
     }
   }
 
@@ -132,6 +171,8 @@ export function ChampionshipDetailsPage() {
   const primaryTabLabel =
     championship?.formato === "MATA_MATA" ? "Chaveamento & Partidas" : championship?.formato === "FASE_DE_GRUPOS" ? "Classificação & Chaveamento" : "Tabela de Classificação";
 
+  const supportsSeeding = championship?.formato === "MATA_MATA" || championship?.formato === "FASE_DE_GRUPOS";
+
   return (
     <DashboardLayout
       actions={
@@ -173,23 +214,113 @@ export function ChampionshipDetailsPage() {
                 {championship.descricao || "Nenhuma descrição adicional informada para este torneio."}
               </p>
 
+              {/* Alertas globais de ação do organizador */}
+              {error && (
+                <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">{error}</div>
+              )}
+
+              {feedback && (
+                <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+                  {feedback}
+                </div>
+              )}
+
               {/* Ações de Ciclo de Vida do Campeonato */}
-              {(championship.status === "RASCUNHO" || championship.status === "INSCRICOES_ABERTAS") && (
-                <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
-                  {championship.status === "RASCUNHO" && (
-                    <Button type="button" isLoading={isUpdatingStatus} onClick={() => handleToggleRegistrations("OPEN")} className="px-4 py-2 text-xs">
-                      Abrir Inscrições
-                    </Button>
-                  )}
+              {(championship.status === "RASCUNHO" || championship.status === "INSCRICOES_ABERTAS" || championship.status === "INSCRICOES_ENCERRADAS") && (
+                <div className="mt-5 space-y-4 border-t border-slate-100 pt-4 dark:border-slate-800">
+                  <div className="flex flex-wrap items-center gap-3">
+                    {championship.status === "RASCUNHO" && (
+                      <Button type="button" isLoading={isUpdatingStatus} onClick={() => handleToggleRegistrations("OPEN")} className="px-4 py-2 text-xs">
+                        Abrir Inscrições
+                      </Button>
+                    )}
 
-                  {championship.status === "INSCRICOES_ABERTAS" && (
-                    <Button type="button" variant="secondary" isLoading={isUpdatingStatus} onClick={() => handleToggleRegistrations("CLOSE")} className="px-4 py-2 text-xs">
-                      Encerrar Inscrições
-                    </Button>
-                  )}
+                    {championship.status === "INSCRICOES_ABERTAS" && (
+                      <Button type="button" variant="secondary" isLoading={isUpdatingStatus} onClick={() => handleToggleRegistrations("CLOSE")} className="px-4 py-2 text-xs">
+                        Encerrar Inscrições
+                      </Button>
+                    )}
 
-                  {championship.status === "RASCUNHO" && championship.locais.length === 0 && (
-                    <span className="text-xs text-amber-600 dark:text-amber-400">Vincule ao menos 1 local na aba "Equipes & Locais" para poder abrir as inscrições.</span>
+                    {championship.status === "INSCRICOES_ENCERRADAS" && !showGenerateConfirm && (
+                      <Button
+                        type="button"
+                        disabled={approvedTeams.length < 2}
+                        onClick={() => {
+                          setError(null);
+                          setFeedback(null);
+                          setShowGenerateConfirm(true);
+                        }}
+                        className="px-4 py-2 text-xs"
+                      >
+                        Gerar Partidas e Iniciar Campeonato
+                      </Button>
+                    )}
+
+                    {championship.status === "RASCUNHO" && championship.locais.length === 0 && (
+                      <span className="text-xs text-amber-600 dark:text-amber-400">Vincule ao menos 1 local na aba "Equipes & Locais" para poder abrir as inscrições.</span>
+                    )}
+
+                    {championship.status === "INSCRICOES_ENCERRADAS" && approvedTeams.length < 2 && (
+                      <span className="text-xs text-amber-600 dark:text-amber-400">É necessário ter pelo menos 2 equipes aprovadas para gerar as partidas.</span>
+                    )}
+                  </div>
+
+                  {/* Painel de Confirmação / Cabeças de Chave para Geração de Partidas */}
+                  {championship.status === "INSCRICOES_ENCERRADAS" && showGenerateConfirm && (
+                    <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-4 dark:border-sky-500/30 dark:bg-sky-500/10 space-y-3">
+                      <div>
+                        <h3 className="text-xs font-bold uppercase tracking-wider text-sky-900 dark:text-sky-200">Confirmar Geração de Tabela</h3>
+                        <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                          O sistema irá sortear os confrontos entre as <strong>{approvedTeams.length} equipes homologadas</strong> e alterar o status do campeonato para{" "}
+                          <strong>Em Andamento</strong>. Esta ação não pode ser desfeita.
+                        </p>
+                      </div>
+
+                      {supportsSeeding && approvedTeams.length > 0 && (
+                        <div className="space-y-2 pt-1">
+                          <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">Cabeças de Chave (opcional — clique na ordem de prioridade):</p>
+                          <div className="flex flex-wrap gap-2">
+                            {approvedTeams.map((team) => {
+                              const seedIndex = seededTeamIds.indexOf(team.timeId);
+                              const isSelected = seedIndex !== -1;
+                              return (
+                                <button
+                                  key={team.timeId}
+                                  type="button"
+                                  onClick={() => toggleSeededTeam(team.timeId)}
+                                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                                    isSelected
+                                      ? "border-sky-600 bg-sky-600 text-white dark:border-sky-400 dark:bg-sky-500 dark:text-slate-950"
+                                      : "border-slate-300 bg-white text-slate-700 hover:border-sky-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                                  }`}
+                                >
+                                  {isSelected && <span className="rounded-full bg-white/20 px-1.5 py-0.2 font-mono text-[10px]">#{seedIndex + 1}</span>}
+                                  <span>{team.timeSigla}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-2 pt-2">
+                        <Button type="button" isLoading={isGeneratingMatches} onClick={handleGenerateMatches} className="px-4 py-2 text-xs">
+                          Confirmar e Gerar Jogos
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          disabled={isGeneratingMatches}
+                          onClick={() => {
+                            setShowGenerateConfirm(false);
+                            setSeededTeamIds([]);
+                          }}
+                          className="px-4 py-2 text-xs"
+                        >
+                          Cancelar
+                        </Button>
+                      </div>
+                    </div>
                   )}
                 </div>
               )}
@@ -322,18 +453,6 @@ export function ChampionshipDetailsPage() {
                           </Button>
                         )}
                       </div>
-
-                      {error && (
-                        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
-                          {error}
-                        </div>
-                      )}
-
-                      {feedback && (
-                        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-                          {feedback}
-                        </div>
-                      )}
 
                       <VenuesDynamicList venues={draftVenues} onChange={handleVenuesChange} disabled={isSavingVenues} />
                     </div>

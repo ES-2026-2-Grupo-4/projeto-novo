@@ -21,7 +21,7 @@ export interface MatchScoresheetContext {
   scoresheet: Sumula | null;
 }
 
-interface BackendPartidaDTO {
+export interface BackendPartidaDTO {
   id: string;
   campeonatoId: string;
   fase?: FasePartida;
@@ -30,14 +30,17 @@ interface BackendPartidaDTO {
   posicaoNaChave?: number | null;
   mandante: { id: string; nome: string; sigla: string };
   visitante: { id: string; nome: string; sigla: string };
+  golsMandante?: number | null;
+  golsVisitante?: number | null;
   dataHora?: string | null;
   localId?: string | null;
+  localNome?: string | null;
   arbitroId?: string | null;
   status: StatusPartida;
   vencedorId?: string | null;
 }
 
-function mapBackendPartida(
+export function mapBackendPartida(
   dto: BackendPartidaDTO,
   championship?: Pick<Campeonato, "nome" | "modalidade">,
 ): Partida {
@@ -47,15 +50,19 @@ function mapBackendPartida(
     campeonatoNome: championship?.nome,
     modalidade: championship?.modalidade,
     fase: dto.fase ?? "PONTOS_CORRIDOS",
+    grupo: dto.grupo ?? undefined,
     rodada: dto.rodada ?? 1,
+    ordemChave: dto.posicaoNaChave ?? undefined,
     timeCasaId: dto.mandante.id,
     timeCasaNome: dto.mandante.nome,
     timeCasaSigla: dto.mandante.sigla,
     timeVisitanteId: dto.visitante.id,
     timeVisitanteNome: dto.visitante.nome,
     timeVisitanteSigla: dto.visitante.sigla,
+    placarCasa: dto.golsMandante ?? undefined,
+    placarVisitante: dto.golsVisitante ?? undefined,
     dataHora: dto.dataHora ?? undefined,
-    localNome: dto.localId ?? undefined,
+    localNome: dto.localNome ?? dto.localId ?? undefined,
     arbitroId: dto.arbitroId ?? undefined,
     status: dto.status,
   };

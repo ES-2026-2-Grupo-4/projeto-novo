@@ -21,7 +21,10 @@ export function ChampionshipCompetitionSection({ formato, competition }: Champio
     return <KnockoutBracketView matches={competition.partidas} />;
   }
 
-  // Formato híbrido: GRUPOS_E_MATA_MATA
+  // Formato híbrido: FASE_DE_GRUPOS
+  const groupMatches = competition.partidas.filter((m) => m.fase === "FASE_GRUPOS");
+  const knockoutMatches = competition.partidas.filter((m) => m.fase !== "FASE_GRUPOS");
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
@@ -66,9 +69,9 @@ export function ChampionshipCompetitionSection({ formato, competition }: Champio
       </div>
 
       {hybridTab === "PONTOS" ? (
-        <ChampionshipStandingsTable standings={competition.classificacao} matches={competition.partidas} title="Classificação por Grupos" />
+        <ChampionshipStandingsTable standings={competition.classificacao} matches={groupMatches} title="Classificação por Grupos" />
       ) : (
-        <KnockoutBracketView matches={competition.partidas} />
+        <KnockoutBracketView matches={knockoutMatches} />
       )}
     </div>
   );

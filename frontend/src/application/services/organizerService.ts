@@ -4,9 +4,12 @@ import type {
   CreateCampeonatoDTO,
   CreateLocalDTO,
   InscricaoCampeonato,
+  LinhaClassificacao,
   Local,
+  Partida,
   StatusInscricao,
 } from "../../domain/sports.types";
+import { type BackendPartidaDTO, mapBackendPartida } from "./scoresheetService";
 import { apiClient } from "../../infrastructure/http/apiClient";
 import { mockDatabase } from "../../infrastructure/mock/mockDatabase";
 
@@ -242,12 +245,55 @@ export const organizerService = {
     return mapBackendRegistration(res);
   },
 
-  async getChampionshipCompetition(championshipId: string): Promise<CompeticaoCampeonato> {
+  async generateMatches(
+    championshipId: string,
+    cabecasDeChave?: string[],
+  ): Promise<Partida[]> {
+    if (USE_MOCK) {
+      //return mockDatabase.generateMatches(championshipId, cabecasDeChave);
+    }
+
+    const payload =
+      cabecasDeChave && cabecasDeChave.length > 0
+        ? { cabecasDeChave }
+        : undefined;
+
+    const dtos = await apiClient.post<BackendPartidaDTO[]>(
+      `/championships/${championshipId}/matches/generate`,
+      payload,
+      { requiresAuth: true },
+    );
+
+    return dtos.map((dto) => mapBackendPartida(dto));
+  },
+
+  async getChampionshipCompetition(
+    championshipId: string,
+  ): Promise<CompeticaoCampeonato> {
     if (USE_MOCK) return mockDatabase.getChampionshipCompetition(championshipId);
-    // Enquanto o módulo de geração de partidas/tabela não estiver exposto no controller, retorna vazio sem quebrar a tela
+
+    const [partidasDtos, standingsDtos] = await Promise.all([
+      apiClient
+        .get<BackendPartidaDTO[]>(`/championships/${championshipId}/matches`, {
+          requiresAuth: false,
+        })
+        .catch(() => [] as BackendPartidaDTO[]),
+      apiClient
+        .get<BackendStandingDTO[]>(`/championships/${championshipId}/standings`, {
+          requiresAuth: false,
+        })
+        .catch(() => [] as BackendStandingDTO[]),
+    ]);
+
+    const partidas = partidasDtos.map((dto) => mapBackendPartida(dto));
+    const classificacao =
+      standingsDtos.length > 0
+        ? standingsDtos.map(mapBackendStanding)
+        : buildInitialStandingsFromMatches(partidas);
+
     return {
-      classificacao: [],
-      partidas: [],
+      classificacao,
+      partidas,
     };
   },
 
@@ -267,3 +313,86 @@ export const organizerService = {
     return null;
   },
 };
+
+interface BackendStandingDTO {
+  timeId?: string;
+  timeNome?: string;
+  timeSigla?: string;
+  time?: { id: string; nome: string; sigla: string };
+  grupo?: string | null;
+  partidasJogadas?: number;
+  jogos?: number;
+  vitorias?: number;
+  empates?: number;
+  derrotas?: number;
+  golsPro?: number;
+  golsContra?: number;
+  saldoGols?: number;
+  pontos?: number;
+}
+
+function mapBackendStanding(raw: BackendStandingDTO): LinhaClassificacao {
+  const golsPro = raw.golsPro ?? 0;
+  const golsContra = raw.golsContra ?? 0;
+
+  return {
+    timeId: raw.timeId ?? raw.time?.id ?? "",
+    timeNome: raw.timeNome ?? raw.time?.nome ?? "Equipe",
+    timeSigla: raw.timeSigla ?? raw.time?.sigla ?? "EQP",
+    grupo: raw.grupo ?? undefined,
+    partidasJogadas: raw.partidasJogadas ?? raw.jogos ?? 0,
+    vitorias: raw.vitorias ?? 0,
+    empates: raw.empates ?? 0,
+    derrotas: raw.derrotas ?? 0,
+    golsPro,
+    golsContra,
+    saldoGols: raw.saldoGols ?? golsPro - golsContra,
+    pontos: raw.pontos ?? 0,
+  };
+}
+
+function buildInitialStandingsFromMatches(partidas: Partida[]): LinhaClassificacao[] {
+  const teamsMap = new Map<string, LinhaClassificacao>();
+
+  for (const p of partidas) {
+    if (p.fase !== "PONTOS_CORRIDOS" && p.fase !== "FASE_GRUPOS") continue;
+
+    if (p.timeCasaId && !teamsMap.has(p.timeCasaId)) {
+      teamsMap.set(p.timeCasaId, {
+        timeId: p.timeCasaId,
+        timeNome: p.timeCasaNome,
+        timeSigla: p.timeCasaSigla,
+        grupo: p.grupo,
+        partidasJogadas: 0,
+        vitorias: 0,
+        empates: 0,
+        derrotas: 0,
+        golsPro: 0,
+        golsContra: 0,
+        saldoGols: 0,
+        pontos: 0,
+      });
+    }
+
+    if (p.timeVisitanteId && !teamsMap.has(p.timeVisitanteId)) {
+      teamsMap.set(p.timeVisitanteId, {
+        timeId: p.timeVisitanteId,
+        timeNome: p.timeVisitanteNome,
+        timeSigla: p.timeVisitanteSigla,
+        grupo: p.grupo,
+        partidasJogadas: 0,
+        vitorias: 0,
+        empates: 0,
+        derrotas: 0,
+        golsPro: 0,
+        golsContra: 0,
+        saldoGols: 0,
+        pontos: 0,
+      });
+    }
+  }
+
+  return Array.from(teamsMap.values()).sort((a, b) =>
+    (a.grupo ?? "").localeCompare(b.grupo ?? "") || a.timeNome.localeCompare(b.timeNome),
+  );
+}
