@@ -29,8 +29,8 @@ public class ConsultaPartidasService {
     private final SorteioRepository sorteioRepository;
 
     public ConsultaPartidasService(CampeonatoRepository campeonatoRepository,
-                                   PartidaRepository partidaRepository,
-                                   SorteioRepository sorteioRepository) {
+            PartidaRepository partidaRepository,
+            SorteioRepository sorteioRepository) {
         this.campeonatoRepository = campeonatoRepository;
         this.partidaRepository = partidaRepository;
         this.sorteioRepository = sorteioRepository;
@@ -74,5 +74,16 @@ public class ConsultaPartidasService {
         if (!campeonatoRepository.existsById(campeonatoId)) {
             throw new RegraNegocioException(HttpStatus.NOT_FOUND, "NAO_ENCONTRADO", "Campeonato não encontrado.");
         }
+    }
+
+    public List<Partida> listarPorArbitro(UUID arbitroId) {
+        return partidaRepository.findByArbitroIdOrderByDataHoraAsc(arbitroId);
+    }
+
+    public List<Partida> listarPorTimes(List<UUID> timeIds) {
+        if (timeIds == null || timeIds.isEmpty()) {
+            return List.of();
+        }
+        return partidaRepository.findByMandanteIdInOrVisitanteIdInOrderByDataHoraAsc(timeIds, timeIds);
     }
 }

@@ -91,17 +91,14 @@ public class InscricaoDirigenteService {
         }
 
         @Transactional(readOnly = true)
-        public List<InscricaoResponseDTO> listar(UUID timeId, UUID dirigenteId) {
-                return listar(timeId, dirigenteId, false);
-        }
+        public List<InscricaoResponseDTO> listar(
+                        UUID timeId,
+                        UUID dirigenteId,
+                        boolean isOrganizador) {
 
-        @Transactional(readOnly = true)
-        public List<InscricaoResponseDTO> listar(UUID timeId, UUID usuarioId, boolean isOrganizador) {
                 Time time = buscarTime(timeId);
 
-                if (!isOrganizador) {
-                        verificarDirigente(time, usuarioId);
-                }
+                verificarDirigente(time, dirigenteId);
 
                 return inscricaoRepository
                                 .findByTimeIdOrderBySolicitadaEmDesc(timeId)

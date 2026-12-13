@@ -7,11 +7,13 @@ import type {
   CreateTimeDTO,
   InscricaoCampeonato,
   MembroStaff,
+  Partida,
   StatusInscricao,
   Time,
 } from "../../domain/sports.types";
 import { apiClient } from "../../infrastructure/http/apiClient";
 import { mockDatabase } from "../../infrastructure/mock/mockDatabase";
+import { mapBackendPartida, type BackendPartidaDTO } from "./scoresheetService";
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 
@@ -240,5 +242,12 @@ export const managerService = {
       { requiresAuth: true },
     );
     return mapBackendRegistration(res);
+  },
+
+  async listMyMatches(): Promise<Partida[]> {
+    const dtos = await apiClient.get<BackendPartidaDTO[]>("/teams/me/matches", {
+      requiresAuth: true,
+    });
+    return dtos.map((dto) => mapBackendPartida(dto));
   },
 };

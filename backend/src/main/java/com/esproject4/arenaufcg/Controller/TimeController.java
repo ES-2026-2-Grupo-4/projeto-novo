@@ -2,11 +2,13 @@ package com.esproject4.arenaufcg.Controller;
 
 import com.esproject4.arenaufcg.DTO.CriarTimeRequest;
 import com.esproject4.arenaufcg.DTO.EditarTimeRequest;
+import com.esproject4.arenaufcg.DTO.PartidaResponseDTO;
 import com.esproject4.arenaufcg.DTO.TimeResponse;
 import com.esproject4.arenaufcg.DTO.UserResponseDTO;
 import com.esproject4.arenaufcg.Exception.RegraNegocioException;
 import com.esproject4.arenaufcg.Model.UserRole;
 import com.esproject4.arenaufcg.Service.AuthService;
+import com.esproject4.arenaufcg.Service.ConsultaPartidasService;
 import com.esproject4.arenaufcg.Service.TimeService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
@@ -31,10 +33,15 @@ public class TimeController {
 
     private final TimeService timeService;
     private final AuthService authService;
+    private final ConsultaPartidasService consultaPartidasService;
 
-    public TimeController(TimeService timeService, AuthService authService) {
+    public TimeController(
+            TimeService timeService,
+            AuthService authService,
+            ConsultaPartidasService consultaPartidasService) {
         this.timeService = timeService;
         this.authService = authService;
+        this.consultaPartidasService = consultaPartidasService;
     }
 
     // POST /api/v1/teams - cadastro de time (HU-01)
@@ -98,5 +105,19 @@ public class TimeController {
             @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
         UserResponseDTO usuario = dirigenteAutenticado(authorization);
         timeService.remover(teamId, usuario.id());
+    }
+
+    @GetMapping("/me/matches")
+    public List<PartidaResponseDTO> minhasPartidas(
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+
+        UserResponseDTO usuario = dirigenteAutenticado(authorization);
+        List<UUID> timeIds = timeService.meusTimes(usuario.id()).stream()
+                .map(TimeResponse::id)
+                .toList();
+
+        return consultaPartidasService.listarPorTimes(timeIds).stream()
+                .map(PartidaResponseDTO::de)
+                .toList();
     }
 }

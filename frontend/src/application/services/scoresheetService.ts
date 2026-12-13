@@ -1,4 +1,5 @@
 import type {
+  AtletaElegivel,
   Campeonato,
   EscalacaoPartida,
   EscalacoesDaPartida,
@@ -6,6 +7,7 @@ import type {
   Modalidade,
   Partida,
   RegistrarSumulaRequestDTO,
+  SalvarAtletaEscaladoDTO,
   StatusPartida,
   Sumula,
 } from "../../domain/sports.types";
@@ -157,7 +159,7 @@ export const scoresheetService = {
           { requiresAuth: true },
         );
       } catch (err) {
-        if (err instanceof HttpError && err.status === 404) {
+        if (err instanceof HttpError && (err.status === 404 || err.status === 403)) {
           return null;
         }
         throw err;
@@ -234,16 +236,20 @@ export const scoresheetService = {
   /**
    * Mantido para compatibilidade com RefereeDashboardView caso já esteja sendo chamado lá.
    */
-  async listRefereeMatches(refereeUserId?: string): Promise<Partida[]> {
-    if (USE_MOCK) {
-      return mockDatabase.listRefereeMatches();
-    }
-    if (!refereeUserId) {
-      return [];
-    }
-    const { matches } = await this.listAssignedMatchesByChampionship(refereeUserId);
-    return matches;
-  },
+async listRefereeMatches(refereeUserId?: string): Promise<Partida[]> {
+  if (USE_MOCK) {
+    return mockDatabase.listRefereeMatches();
+  }
+  if (!refereeUserId) {
+    return [];
+  }
+
+  const dtos = await apiClient.get<BackendPartidaDTO[]>("/referees/me/matches", {
+    requiresAuth: true,
+  });
+
+  return dtos.map((dto) => mapBackendPartida(dto));
+},
 
   /**
    * Carrega o contexto completo da tela de súmula: dados da partida, campeonato, escalações e súmula atual.
@@ -289,7 +295,17 @@ export const scoresheetService = {
           requiresAuth: true,
         });
       } catch {
-        championship = null;
+        try {
+          const publicChamps = await apiClient.get<
+            Array<{ championship?: Campeonato } & Campeonato>
+          >("/championships/public", { requiresAuth: false });
+          const found = publicChamps
+            .map((item) => (item.championship ? item.championship : item))
+            .find((c) => c.id === champId);
+          championship = found ?? null;
+        } catch {
+          championship = null;
+        }
       }
     }
 
@@ -326,5 +342,48 @@ export const scoresheetService = {
       lineups,
       scoresheet,
     };
+  },
+
+  /**
+   * Lista os atletas elegíveis do elenco aprovado do time para a partida
+   * (GET /api/v1/matches/{matchId}/lineups/{teamId}/eligible-athletes).
+   */
+  async listEligibleAthletes(matchId: string, teamId: string): Promise<AtletaElegivel[]> {
+    return apiClient.get<AtletaElegivel[]>(
+      `/matches/${matchId}/lineups/${teamId}/eligible-athletes`,
+      { requiresAuth: true },
+    );
+  },
+
+  /**
+   * Adiciona ou atualiza um atleta na escalação da partida (titular/reserva e posição)
+   * (PUT /api/v1/matches/{matchId}/lineups/{teamId}/players/{athleteId}).
+   */
+  async upsertLineupPlayer(
+    matchId: string,
+    teamId: string,
+    athleteId: string,
+    payload: SalvarAtletaEscaladoDTO,
+  ): Promise<EscalacaoPartida> {
+    return apiClient.put<EscalacaoPartida>(
+      `/matches/${matchId}/lineups/${teamId}/players/${athleteId}`,
+      payload,
+      { requiresAuth: true },
+    );
+  },
+
+  /**
+   * Remove um atleta da escalação da partida
+   * (DELETE /api/v1/matches/{matchId}/lineups/{teamId}/players/{athleteId}).
+   */
+  async removeLineupPlayer(
+    matchId: string,
+    teamId: string,
+    athleteId: string,
+  ): Promise<EscalacaoPartida> {
+    return apiClient.delete<EscalacaoPartida>(
+      `/matches/${matchId}/lineups/${teamId}/players/${athleteId}`,
+      { requiresAuth: true },
+    );
   },
 };

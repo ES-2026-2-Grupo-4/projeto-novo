@@ -33,7 +33,13 @@ interface PageResponse<T> {
   size: number;
 }
 
-function mapBackendChampionship(raw: Campeonato): Campeonato {
+export interface ArbitroResumo {
+  id: string;
+  nome: string;
+  email?: string | null;
+}
+
+export function mapBackendChampionship(raw: Campeonato): Campeonato {
   return {
     ...raw,
     numeroMinimo: raw.numeroMinimo ?? 1,
@@ -312,9 +318,22 @@ export const organizerService = {
 
     return null;
   },
+
+  async listReferees(): Promise<ArbitroResumo[]> {
+    return apiClient.get<ArbitroResumo[]>("/referees", { requiresAuth: true });
+  },
+
+  async assignMatchReferee(matchId: string, arbitroId: string): Promise<Partida> {
+    const dto = await apiClient.put<BackendPartidaDTO>(
+      `/matches/${matchId}/referee`,
+      { arbitroId },
+      { requiresAuth: true },
+    );
+    return mapBackendPartida(dto);
+  },
 };
 
-interface BackendStandingDTO {
+export interface BackendStandingDTO {
   timeId?: string;
   timeNome?: string;
   timeSigla?: string;
@@ -331,7 +350,7 @@ interface BackendStandingDTO {
   pontos?: number;
 }
 
-function mapBackendStanding(raw: BackendStandingDTO): LinhaClassificacao {
+export function mapBackendStanding(raw: BackendStandingDTO): LinhaClassificacao {
   const golsPro = raw.golsPro ?? 0;
   const golsContra = raw.golsContra ?? 0;
 
@@ -351,7 +370,7 @@ function mapBackendStanding(raw: BackendStandingDTO): LinhaClassificacao {
   };
 }
 
-function buildInitialStandingsFromMatches(partidas: Partida[]): LinhaClassificacao[] {
+export function buildInitialStandingsFromMatches(partidas: Partida[]): LinhaClassificacao[] {
   const teamsMap = new Map<string, LinhaClassificacao>();
 
   for (const p of partidas) {

@@ -1,3 +1,18 @@
+import type { Posicao } from "./modalidade.types";
+
+export interface AtletaElegivel {
+  atletaId: string;
+  nome: string;
+  idade?: number | null;
+  numero: number;
+  posicao?: Posicao | string | null;
+}
+
+export interface SalvarAtletaEscaladoDTO {
+  titular: boolean;
+  posicaoNaPartida: string;
+}
+
 export interface AtletaEscalado {
   atletaId: string;
   nome: string;

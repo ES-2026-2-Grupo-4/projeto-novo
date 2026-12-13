@@ -27,20 +27,24 @@ public interface PartidaRepository extends JpaRepository<Partida, UUID> {
     // Partidas de um grupo (classificação temporária e consulta dos grupos).
     List<Partida> findByCampeonatoIdAndGrupo(UUID campeonatoId, String grupo);
 
-    
+    List<Partida> findByArbitroIdOrderByDataHoraAsc(UUID arbitroId);
+
+    List<Partida> findByMandanteIdInOrVisitanteIdInOrderByDataHoraAsc(
+            List<UUID> mandanteIds, List<UUID> visitanteIds);
+
     @Query("""
-        select count(p) from Partida p
-        where p.campeonato.id = :campeonatoId
-          and (p.mandante.id = :timeId or p.visitante.id = :timeId)
-          and p.dataHora > :de
-          and p.dataHora < :ate
-          and p.status <> :cancelada
-        """)
+            select count(p) from Partida p
+            where p.campeonato.id = :campeonatoId
+              and (p.mandante.id = :timeId or p.visitante.id = :timeId)
+              and p.dataHora > :de
+              and p.dataHora < :ate
+              and p.status <> :cancelada
+            """)
     long contarDoTimeEntre(@Param("campeonatoId") UUID campeonatoId,
-                           @Param("timeId") UUID timeId,
-                           @Param("de") OffsetDateTime de,
-                           @Param("ate") OffsetDateTime ate,
-                           @Param("cancelada") StatusPartida cancelada);
+            @Param("timeId") UUID timeId,
+            @Param("de") OffsetDateTime de,
+            @Param("ate") OffsetDateTime ate,
+            @Param("cancelada") StatusPartida cancelada);
 
     default long contarDisputadasDoTimeEntre(UUID campeonatoId, UUID timeId, OffsetDateTime de, OffsetDateTime ate) {
         return contarDoTimeEntre(campeonatoId, timeId, de, ate, StatusPartida.CANCELADA);

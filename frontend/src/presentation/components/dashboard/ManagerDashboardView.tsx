@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+// frontend/src/presentation/components/dashboard/ManagerDashboardView.tsx
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../../../application/contexts/AuthContext";
 import { managerService } from "../../../application/services/managerService";
-import type { Atleta, InscricaoCampeonato, MembroStaff, Time } from "../../../domain/sports.types";
+import { FASE_PARTIDA_LABELS, MODALIDADE_LABELS, type Atleta, type InscricaoCampeonato, type MembroStaff, type Partida, type Time } from "../../../domain/sports.types";
 import { Button } from "../ui/Button";
 import { Modal } from "../ui/Modal";
 import { AthletesTable } from "./AthletesTable";
@@ -14,13 +15,40 @@ import { TeamCard } from "./TeamCard";
 
 type ManagerTab = "EQUIPES" | "ATLETAS" | "STAFF" | "TORNEIOS" | "AGENDA";
 
-const MANAGER_TABS: { id: ManagerTab; label: string; badge?: string }[] = [
+const MANAGER_TABS: { id: ManagerTab; label: string }[] = [
   { id: "EQUIPES", label: "Minhas Equipes" },
   { id: "ATLETAS", label: "Elenco de Atletas" },
   { id: "STAFF", label: "Comissão & Staff" },
   { id: "TORNEIOS", label: "Torneios & Inscrições" },
-  { id: "AGENDA", label: "Agenda de Jogos", badge: "Em breve" },
+  { id: "AGENDA", label: "Agenda de Jogos" },
 ];
+
+function formatDateTimeBR(iso?: string): string {
+  if (!iso) return "Data a definir";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function formatShortStatDate(iso?: string): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }).replace(".", "").toUpperCase();
+}
+
+function formatShortStatTime(iso?: string): string {
+  if (!iso) return "Horário a definir";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "Horário a definir";
+  return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+}
 
 export function ManagerDashboardView() {
   const { user } = useAuth();
@@ -29,6 +57,8 @@ export function ManagerDashboardView() {
   const [athletes, setAthletes] = useState<Atleta[]>([]);
   const [staffMembers, setStaffMembers] = useState<MembroStaff[]>([]);
   const [registrations, setRegistrations] = useState<InscricaoCampeonato[]>([]);
+  const [matches, setMatches] = useState<Partida[]>([]);
+  const [selectedTeamFilter, setSelectedTeamFilter] = useState<string>("TODOS");
   const [activeTab, setActiveTab] = useState<ManagerTab>("EQUIPES");
   const [isLoadingData, setIsLoadingData] = useState(true);
   const [teamToDelete, setTeamToDelete] = useState<Time | null>(null);
@@ -43,6 +73,7 @@ export function ManagerDashboardView() {
       setAthletes((prev) => prev.filter((a) => a.timeId !== teamToDelete.id));
       setStaffMembers((prev) => prev.filter((s) => s.timeId !== teamToDelete.id));
       setRegistrations((prev) => prev.filter((r) => r.timeId !== teamToDelete.id));
+      setMatches((prev) => prev.filter((m) => m.timeCasaId !== teamToDelete.id && m.timeVisitanteId !== teamToDelete.id));
       setTeamToDelete(null);
     } finally {
       setIsDeletingTeam(false);
@@ -54,17 +85,19 @@ export function ManagerDashboardView() {
 
     async function loadManagerOverview() {
       try {
-        const [teamsData, athletesData, staffData, registrationsData] = await Promise.all([
+        const [teamsData, athletesData, staffData, registrationsData, matchesData] = await Promise.all([
           managerService.listMyTeams(),
           managerService.listMyAthletes(),
           managerService.listMyStaff(),
           managerService.listMyRegistrations(),
+          managerService.listMyMatches().catch(() => []),
         ]);
         if (isMounted) {
           setTeams(teamsData);
           setAthletes(athletesData);
           setStaffMembers(staffData);
           setRegistrations(registrationsData);
+          setMatches(matchesData);
         }
       } catch {
         // Falha silenciosa na carga inicial para manter o painel acessível
@@ -82,6 +115,21 @@ export function ManagerDashboardView() {
   const activeTeamsCount = teams.filter((t) => t.ativo).length;
   const activeAthletesCount = athletes.filter((a) => a.ativo).length;
   const distinctModalitiesCount = new Set(teams.map((t) => t.modalidade)).size;
+
+  const sortedMatches = useMemo(() => {
+    return [...matches].sort((a, b) => {
+      if (!a.dataHora) return 1;
+      if (!b.dataHora) return -1;
+      return new Date(a.dataHora).getTime() - new Date(b.dataHora).getTime();
+    });
+  }, [matches]);
+
+  const filteredMatches = useMemo(() => {
+    if (selectedTeamFilter === "TODOS") return sortedMatches;
+    return sortedMatches.filter((m) => m.timeCasaId === selectedTeamFilter || m.timeVisitanteId === selectedTeamFilter);
+  }, [sortedMatches, selectedTeamFilter]);
+
+  const nextMatch = useMemo(() => sortedMatches.find((m) => m.status === "AGENDADA" || m.status === "EM_ANDAMENTO"), [sortedMatches]);
 
   const headerActions = (
     <>
@@ -183,8 +231,8 @@ export function ManagerDashboardView() {
 
         <StatCard
           label="Próximo Compromisso"
-          value="02 DEZ"
-          meta="19:30 • GINÁSIO"
+          value={isLoadingData ? "—" : nextMatch ? formatShortStatDate(nextMatch.dataHora) : "—"}
+          meta={nextMatch ? `${nextMatch.timeCasaSigla} × ${nextMatch.timeVisitanteSigla} • ${formatShortStatTime(nextMatch.dataHora)}` : "Sem jogos agendados"}
           accent="slate"
           icon={
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -207,6 +255,17 @@ export function ManagerDashboardView() {
         >
           {MANAGER_TABS.map((tab) => {
             const isActive = activeTab === tab.id;
+            const count =
+              tab.id === "EQUIPES"
+                ? teams.length
+                : tab.id === "ATLETAS"
+                  ? athletes.length
+                  : tab.id === "STAFF"
+                    ? staffMembers.length
+                    : tab.id === "TORNEIOS"
+                      ? registrations.length
+                      : matches.length;
+
             return (
               <button
                 key={tab.id}
@@ -221,29 +280,7 @@ export function ManagerDashboardView() {
                 }`}
               >
                 <span>{tab.label}</span>
-                {tab.id === "EQUIPES" && (
-                  <span className="rounded-full bg-slate-200/80 px-2 py-0.5 mono-meta text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                    {teams.length}
-                  </span>
-                )}
-                {tab.id === "ATLETAS" && (
-                  <span className="rounded-full bg-slate-200/80 px-2 py-0.5 mono-meta text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                    {athletes.length}
-                  </span>
-                )}
-                {tab.id === "STAFF" && (
-                  <span className="rounded-full bg-slate-200/80 px-2 py-0.5 mono-meta text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                    {staffMembers.length}
-                  </span>
-                )}
-                {tab.id === "TORNEIOS" && (
-                  <span className="rounded-full bg-slate-200/80 px-2 py-0.5 mono-meta text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                    {registrations.length}
-                  </span>
-                )}
-                {tab.badge && (
-                  <span className="rounded-md bg-sky-100 px-1.5 py-0.5 mono-meta text-[9px] font-semibold text-sky-700 dark:bg-sky-500/10 dark:text-sky-400">{tab.badge}</span>
-                )}
+                <span className="rounded-full bg-slate-200/80 px-2 py-0.5 mono-meta text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">{count}</span>
               </button>
             );
           })}
@@ -306,12 +343,99 @@ export function ManagerDashboardView() {
           )}
 
           {activeTab === "AGENDA" && (
-            <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-8 text-center dark:border-slate-700 dark:bg-slate-950/30">
-              <span className="mono-meta text-[11px] font-semibold text-sky-600 dark:text-sky-400">
-                Módulo em Desenvolvimento • {MANAGER_TABS.find((t) => t.id === activeTab)?.label}
-              </span>
-              <h2 className="mt-2 text-lg font-bold text-slate-900 dark:text-white">{MANAGER_TABS.find((t) => t.id === activeTab)?.label}</h2>
-              <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-500 dark:text-slate-400">Esta visualização será conectada aos campeonatos publicados pelos organizadores.</p>
+            <div className="space-y-4">
+              {teams.length > 1 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTeamFilter("TODOS")}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      selectedTeamFilter === "TODOS"
+                        ? "bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950"
+                        : "border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-950/40 dark:text-slate-300"
+                    }`}
+                  >
+                    Todas as Equipes ({sortedMatches.length})
+                  </button>
+                  {teams.map((team) => (
+                    <button
+                      key={team.id}
+                      type="button"
+                      onClick={() => setSelectedTeamFilter(team.id)}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        selectedTeamFilter === team.id
+                          ? "bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950"
+                          : "border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-950/40 dark:text-slate-300"
+                      }`}
+                    >
+                      {team.sigla}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {isLoadingData ? (
+                <div className="h-40 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" />
+              ) : filteredMatches.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-8 text-center dark:border-slate-800 dark:bg-slate-950/40">
+                  <h2 className="text-base font-bold text-slate-900 dark:text-white">Nenhuma partida agendada</h2>
+                  <p className="mx-auto mt-1 max-w-md text-xs text-slate-500 dark:text-slate-400">
+                    Quando suas equipes forem inscritas e as tabelas dos campeonatos forem geradas, os confrontos e súmulas aparecerão aqui.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {filteredMatches.map((match) => {
+                    const isFinished = match.status === "FINALIZADA";
+                    return (
+                      <article key={match.id} className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-950/40 space-y-3">
+                        <div className="flex items-center justify-between gap-2 text-[10px]">
+                          <span className="mono-meta font-semibold text-sky-600 dark:text-sky-400">
+                            {match.modalidade ? `${MODALIDADE_LABELS[match.modalidade]} • ` : ""}
+                            {FASE_PARTIDA_LABELS[match.fase]}
+                          </span>
+                          <span
+                            className={`rounded border px-2 py-0.5 mono-meta font-bold ${
+                              isFinished
+                                ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400"
+                                : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400"
+                            }`}
+                          >
+                            {isFinished ? "Encerrada" : match.status === "EM_ANDAMENTO" ? "Em andamento" : "Agendada"}
+                          </span>
+                        </div>
+
+                        {match.campeonatoNome && <p className="truncate text-xs font-medium text-slate-500 dark:text-slate-400">{match.campeonatoNome}</p>}
+
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate text-sm font-bold text-slate-900 dark:text-white">{match.timeCasaNome}</span>
+
+                          <span className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs font-bold text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white shrink-0">
+                            {isFinished ? `${match.placarCasa ?? 0} × ${match.placarVisitante ?? 0}` : "VS"}
+                          </span>
+
+                          <span className="truncate text-sm font-bold text-slate-900 dark:text-white text-right">{match.timeVisitanteNome}</span>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/60 dark:border-slate-800">
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                            <p>{formatDateTimeBR(match.dataHora)}</p>
+                            <p className="truncate max-w-[180px]">{match.localNome ?? "Local a definir"}</p>
+                          </div>
+
+                          <Link
+                            to={`/partidas/${match.id}/sumula`}
+                            state={{ match }}
+                            className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                          >
+                            {isFinished ? "Ver Súmula" : "Detalhes & Súmula"}
+                          </Link>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>

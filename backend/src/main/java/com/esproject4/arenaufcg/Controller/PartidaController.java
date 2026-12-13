@@ -15,10 +15,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.esproject4.arenaufcg.DTO.ArbitroResumoDTO;
 import com.esproject4.arenaufcg.DTO.GerarPartidasRequestDTO;
 import com.esproject4.arenaufcg.DTO.GrupoResponseDTO;
 import com.esproject4.arenaufcg.DTO.PartidaResponseDTO;
 import com.esproject4.arenaufcg.DTO.SorteioResponseDTO;
+import com.esproject4.arenaufcg.Service.ArbitragemPartidaService;
 import com.esproject4.arenaufcg.Service.ConsultaPartidasService;
 import com.esproject4.arenaufcg.Service.GeracaoPartidasService;
 
@@ -29,13 +31,16 @@ public class PartidaController {
 
     private final GeracaoPartidasService geracaoPartidasService;
     private final ConsultaPartidasService consultaPartidasService;
+    private final ArbitragemPartidaService arbitragemPartidaService;
     private final UsuarioAutenticado usuarioAutenticado;
 
     public PartidaController(GeracaoPartidasService geracaoPartidasService,
-                             ConsultaPartidasService consultaPartidasService,
-                             UsuarioAutenticado usuarioAutenticado) {
+            ConsultaPartidasService consultaPartidasService,
+            ArbitragemPartidaService arbitragemPartidaService,
+            UsuarioAutenticado usuarioAutenticado) {
         this.geracaoPartidasService = geracaoPartidasService;
         this.consultaPartidasService = consultaPartidasService;
+        this.arbitragemPartidaService = arbitragemPartidaService;
         this.usuarioAutenticado = usuarioAutenticado;
     }
 
@@ -90,6 +95,22 @@ public class PartidaController {
 
         UUID usuarioId = usuarioAutenticado.exigir(authorization);
         return geracaoPartidasService.gerarProximaFase(championshipId, usuarioId).stream()
+                .map(PartidaResponseDTO::de)
+                .toList();
+    }
+
+    @GetMapping("/referees")
+    public List<ArbitroResumoDTO> listarArbitros(
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+        usuarioAutenticado.exigir(authorization);
+        return arbitragemPartidaService.listarArbitrosDisponiveis();
+    }
+
+    @GetMapping("/referees/me/matches")
+    public List<PartidaResponseDTO> listarMinhasPartidasComoArbitro(
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+        UUID usuarioId = usuarioAutenticado.exigir(authorization);
+        return consultaPartidasService.listarPorArbitro(usuarioId).stream()
                 .map(PartidaResponseDTO::de)
                 .toList();
     }

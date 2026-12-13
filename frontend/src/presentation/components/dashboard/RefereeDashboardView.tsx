@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { useAuth } from "../../../application/contexts/AuthContext";
 import { scoresheetService } from "../../../application/services/scoresheetService";
 import { FASE_PARTIDA_LABELS, MODALIDADE_LABELS, type Partida } from "../../../domain/sports.types";
 import { DashboardLayout } from "./DashboardLayout";
@@ -21,39 +22,58 @@ function formatDateTimeBR(iso?: string): string {
 }
 
 export function RefereeDashboardView() {
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<RefereeTab>("ESCALAS");
   const [matches, setMatches] = useState<Partida[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     let isMounted = true;
+
+    if (!user?.id) {
+      setIsLoading(false);
+      return;
+    }
+
+    setIsLoading(true);
     scoresheetService
-      .listRefereeMatches()
+      .listRefereeMatches(user.id)
       .then((data) => {
         if (isMounted) setMatches(data);
+      })
+      .catch(() => {
+        if (isMounted) setMatches([]);
       })
       .finally(() => {
         if (isMounted) setIsLoading(false);
       });
+
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [user?.id]);
+
+  // Todas as partidas em que o árbitro foi escalado (ordenadas por data)
+  const assignedMatches = [...matches].sort((a, b) => {
+    if (!a.dataHora) return 1;
+    if (!b.dataHora) return -1;
+    return new Date(a.dataHora).getTime() - new Date(b.dataHora).getTime();
+  });
 
   const scheduledMatches = matches.filter((m) => m.status === "AGENDADA");
-  const pendingScoresheets = matches.filter((m) => m.status === "EM_ANDAMENTO" || m.status === "AGENDADA");
-  const finishedMatches = matches.filter((m) => m.status === "FINALIZADA");
+  const upcomingMatches = assignedMatches.filter((m) => m.status === "AGENDADA");
+  const pendingScoresheets = assignedMatches.filter((m) => m.status === "EM_ANDAMENTO" || m.status === "AGENDADA");
+  const finishedMatches = assignedMatches.filter((m) => m.status === "FINALIZADA");
 
-  const nextMatch = scheduledMatches[0];
+  const nextMatch = upcomingMatches[0];
 
   const tabs: { id: RefereeTab; label: string; count: number }[] = [
-    { id: "ESCALAS", label: "Partidas Escaladas", count: scheduledMatches.length },
+    { id: "ESCALAS", label: "Partidas Escaladas", count: assignedMatches.length },
     { id: "SUMULAS_PENDENTES", label: "Súmulas Pendentes", count: pendingScoresheets.length },
     { id: "HISTORICO", label: "Histórico de Jogos", count: finishedMatches.length },
   ];
 
-  const currentList = activeTab === "ESCALAS" ? scheduledMatches : activeTab === "SUMULAS_PENDENTES" ? pendingScoresheets : finishedMatches;
-
+  const currentList = activeTab === "ESCALAS" ? assignedMatches : activeTab === "SUMULAS_PENDENTES" ? pendingScoresheets : finishedMatches;
   const headerActions = (
     <>
       <Link
