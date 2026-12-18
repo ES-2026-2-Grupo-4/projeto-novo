@@ -8,11 +8,10 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import jakarta.validation.ConstraintViolationException;
-import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.AuthenticationException;
 
 import com.esproject4.arenaufcg.DTO.common.ErroResponseDTO;
 import com.esproject4.arenaufcg.Exception.RegraNegocioException;
@@ -29,6 +28,17 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErroResponseDTO> handleRegraNegocio(RegraNegocioException ex) {
         return ResponseEntity.status(ex.getStatus())
                 .body(new ErroResponseDTO(ex.getCodigo(), ex.getMessage()));
+    }
+
+    // Rota protegida chamada sem o cabeçalho Authorization: 401, como um token inválido.
+    @ExceptionHandler(MissingRequestHeaderException.class)
+    public ResponseEntity<ErroResponseDTO> handleCabecalhoAusente(MissingRequestHeaderException ex) {
+        if ("Authorization".equalsIgnoreCase(ex.getHeaderName())) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(new ErroResponseDTO("TOKEN_INVALIDO", "Token ausente, malformado ou expirado."));
+        }
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ErroResponseDTO("DADOS_INVALIDOS", "Cabeçalho obrigatório ausente: " + ex.getHeaderName()));
     }
 
     // Falha de validação do corpo (@Valid): junta os erros de campo numa única mensagem.
@@ -80,13 +90,5 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new ErroResponseDTO("DADOS_INVALIDOS", mensagem));
-    }
-
-    @ExceptionHandler({
-        AccessDeniedException.class,
-        AuthenticationException.class
-    })
-    public void repassarSeguranca(RuntimeException ex) {
-        throw ex;
     }
 }
