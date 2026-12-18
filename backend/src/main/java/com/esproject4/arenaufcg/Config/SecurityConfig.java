@@ -33,6 +33,10 @@ public class SecurityConfig {
                 // anônimo em rota protegida recebe 401 (e não 403)
                 .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .authorizeHttpRequests(auth -> auth
+                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                .requestMatchers("/api/v1/auth/**", "/api/auth/**").permitAll()
+                .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+
                 // ---- Leituras públicas (T05) ----
                 .requestMatchers(HttpMethod.GET, "/api/v1/standings/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/matches/*/statistics").permitAll()
@@ -54,17 +58,6 @@ public class SecurityConfig {
 
         // Se a T03 tem filtro JWT, registre aqui:
         // http.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
-
-        return http.build();
-    }
-                .cors(Customizer.withDefaults())
-                .csrf(AbstractHttpConfigurer::disable)
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/api/v1/auth/**", "/api/auth/**").permitAll()
-                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                        .anyRequest().authenticated());
 
         return http.build();
     }
