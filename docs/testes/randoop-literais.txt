@@ -1,0 +1,21 @@
+START CLASSLITERALS
+CLASSNAME
+com.esproject4.arenaufcg.Model.Campeonato
+LITERALS
+int:2
+int:4
+int:8
+int:16
+int:64
+int:2026
+int:12
+int:28
+long:1
+long:2
+String:"Copa Arena"
+String:"Computacao FC"
+String:"CFC"
+String:"Joao"
+String:"4-4-2"
+String:"Motivo da recusa"
+END CLASSLITERALS

@@ -1,0 +1,4 @@
+java.util.UUID.<init>(long,long)
+java.time.LocalDate.of(int,int,int)
+java.time.ZoneOffset.ofHours(int)
+java.time.OffsetDateTime.of(int,int,int,int,int,int,int,java.time.ZoneOffset)
