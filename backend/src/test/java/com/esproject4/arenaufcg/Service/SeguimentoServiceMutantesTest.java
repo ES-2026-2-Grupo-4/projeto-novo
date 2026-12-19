@@ -1,5 +1,6 @@
 package com.esproject4.arenaufcg.Service;
 
+import org.springframework.test.util.ReflectionTestUtils;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -72,6 +73,20 @@ class SeguimentoServiceMutantesTest {
         assertThatThrownBy(() -> service.seguir(TipoSeguimento.CAMPEONATO, alvoId, usuarioId))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessage("Campeonato não encontrado.");
+
+        verify(seguimentoRepository, never()).saveAndFlush(any());
+    }
+
+    // Rodada 2: mata Time:90 (isAtivo sempre true): time desativado não pode ser seguido.
+    @Test
+    void timeDesativadoNaoPodeSerSeguido() {
+        Time time = new Time("Leões da UFCG", "LEO", Modalidade.FUTSAL, UUID.randomUUID());
+        ReflectionTestUtils.setField(time, "ativo", false);
+        when(timeRepository.findById(alvoId)).thenReturn(Optional.of(time));
+
+        assertThatThrownBy(() -> service.seguir(TipoSeguimento.TIME, alvoId, usuarioId))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("Time não encontrado.");
 
         verify(seguimentoRepository, never()).saveAndFlush(any());
     }

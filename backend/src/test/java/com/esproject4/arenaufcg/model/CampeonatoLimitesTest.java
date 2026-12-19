@@ -122,4 +122,15 @@ class CampeonatoLimitesTest {
 
         assertEquals("MAX_TIMES_MENOR_QUE_VAGAS", ex.getCodigo());
     }
+
+    // Rodada 2: mata Campeonato:318 (maximo < 0 trocado por maximo <= 0).
+    @Test
+    void faixaDeUmUnicoNumeroNaBaseEAceita() {
+        Campeonato campeonato = pontosCorridos(8);
+
+        campeonato.definirFaixaNumeros(0, 0);
+
+        assertEquals(0, campeonato.getNumeroMinimo());
+        assertEquals(0, campeonato.getNumeroMaximo());
+    }
 }
