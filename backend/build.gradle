@@ -2,6 +2,11 @@ plugins {
 	id 'java'
 	id 'org.springframework.boot' version '4.1.2'
 	id 'io.spring.dependency-management' version '1.1.7'
+	id 'jacoco'                                    // cobertura de testes
+	id 'info.solidsoft.pitest' version '1.19.0'    // teste de mutação (PIT)
+	id 'checkstyle'                                // análise estática (RNF/PROC-03)
+	id 'pmd'
+	id 'com.github.spotbugs' version '6.4.8'
 }
 
 group = 'com.esproject4'
@@ -45,3 +50,81 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+// ---------------------------------------------------------------------------
+// Qualidade: cobertura (JaCoCo) e teste de mutação (PIT)
+// ---------------------------------------------------------------------------
+
+// O que não tem regra de negócio fica fora das duas medições.
+def foraDaMedicao = [
+	'**/ArenaufcgApplication*',
+	'**/DTO/**',
+	'**/Config/**',
+	'**/Event/**'
+]
+
+jacoco {
+	toolVersion = '0.8.15'   // suporta Java 25
+}
+
+tasks.named('test') {
+	finalizedBy tasks.named('jacocoTestReport')   // todo test já gera o relatório
+}
+
+tasks.named('jacocoTestReport') {
+	dependsOn tasks.named('test')
+	reports {
+		html.required = true   // build/reports/jacoco/test/html/index.html
+		xml.required = true    // build/reports/jacoco/test/jacocoTestReport.xml
+		csv.required = true    // build/reports/jacoco/test/jacocoTestReport.csv
+	}
+	classDirectories.setFrom(files(classDirectories.files.collect {
+		fileTree(dir: it, exclude: foraDaMedicao)
+	}))
+}
+
+pitest {
+	pitestVersion = '1.22.1'
+	junit5PluginVersion = '1.2.3'
+	targetClasses = ['com.esproject4.arenaufcg.*']
+	excludedClasses = [
+		'com.esproject4.arenaufcg.ArenaufcgApplication',
+		'com.esproject4.arenaufcg.DTO.*',
+		'com.esproject4.arenaufcg.Config.*',
+		'com.esproject4.arenaufcg.Event.*'
+	]
+	// O teste que sobe o Spring inteiro é lento e não mata mutante.
+	excludedTestClasses = ['com.esproject4.arenaufcg.ArenaufcgApplicationTests']
+	threads = 4
+	outputFormats = ['HTML', 'XML', 'CSV']   // build/reports/pitest/index.html
+	timestampedReports = false
+	exportLineCoverage = true
+	timeoutConstInMillis = 10000
+}
+
+// Análise estática (RNF/PROC-03): ./gradlew checkstyleMain pmdMain spotbugsMain
+// Relatórios em build/reports/{checkstyle,pmd,spotbugs}/main.html. Não quebram o build.
+checkstyle {
+	toolVersion = '12.1.2'
+	ignoreFailures = true
+	showViolations = false
+	config = resources.text.fromArchiveEntry(configurations.checkstyle.filter { it.name.startsWith('checkstyle-') }, 'sun_checks.xml')
+}
+pmd {
+	toolVersion = '7.19.0'
+	ignoreFailures = true
+	consoleOutput = false
+	ruleSetFiles = files()
+	ruleSets = ['rulesets/java/quickstart.xml']
+}
+spotbugs {
+	toolVersion = '4.9.8'
+	ignoreFailures = true
+}
+tasks.withType(com.github.spotbugs.snom.SpotBugsTask).configureEach {
+	reports { create('html') { required = true }; create('xml') { required = true } }
+}
+// Só o código de produção: as tarefas de análise dos testes ficam fora do "check".
+tasks.named('checkstyleTest') { enabled = false }
+tasks.named('pmdTest') { enabled = false }
+tasks.named('spotbugsTest') { enabled = false }

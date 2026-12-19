@@ -2,6 +2,7 @@ package com.esproject4.arenaufcg.Service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -223,5 +224,41 @@ class EscalacaoAtletasServiceTest {
         Escalacao escalacao = escalar(atleta, false);
 
         assertEquals(23, escalacao.buscarAtleta(atleta.getId()).orElseThrow().getNumero());
+    }
+
+    // ---------- testes que matam mutantes sobreviventes (relatório de mutação) ----------
+
+    // Mata EscalacaoAtletasService:76: o filtro que acha o atleta no elenco virava "sempre true"
+    // e pegava o primeiro do elenco. Com um só atleta no elenco, os testes acima não percebiam.
+    @Test
+    void deveUsarONumeroDoAtletaCertoQuandoOElencoTemVarios() {
+        noElenco(7);
+        Atleta camisa23 = noElenco(23);
+
+        Escalacao escalacao = escalar(camisa23, false);
+
+        assertEquals(23, escalacao.buscarAtleta(camisa23.getId()).orElseThrow().getNumero());
+    }
+
+    @Test
+    void deveRecusarAtletaForaDoElencoMesmoComElencoPreenchido() {
+        noElenco(7);
+        Atleta foraDoElenco = new Atleta(time, "Sem Inscrição", null, LocalDate.of(2002, 1, 1), Posicao.FIXO);
+        ReflectionTestUtils.setField(foraDoElenco, "id", UUID.randomUUID());
+
+        assertRegra(422, "ATLETA_NAO_INSCRITO", () -> escalar(foraDoElenco, false));
+    }
+
+    // Mata EscalacaoAtletasService:101: removerAtleta devolvia null sem nenhum teste perceber.
+    @Test
+    void removerDeveDevolverAEscalacaoAtualizada() {
+        Escalacao escalacao = escalacaoSalva();
+        Atleta atleta = noElenco(11);
+        escalar(atleta, false);
+
+        Escalacao resultado = service.removerAtleta(partida.getId(), time.getId(), atleta.getId(), dirigenteId);
+
+        assertSame(escalacao, resultado);
+        assertEquals(0, resultado.contarRelacionados());
     }
 }
