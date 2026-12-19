@@ -4,6 +4,9 @@ plugins {
 	id 'io.spring.dependency-management' version '1.1.7'
 	id 'jacoco'                                    // cobertura de testes
 	id 'info.solidsoft.pitest' version '1.19.0'    // teste de mutação (PIT)
+	id 'checkstyle'                                // análise estática (RNF/PROC-03)
+	id 'pmd'
+	id 'com.github.spotbugs' version '6.4.8'
 }
 
 group = 'com.esproject4'
@@ -98,3 +101,30 @@ pitest {
 	exportLineCoverage = true
 	timeoutConstInMillis = 10000
 }
+
+// Análise estática (RNF/PROC-03): ./gradlew checkstyleMain pmdMain spotbugsMain
+// Relatórios em build/reports/{checkstyle,pmd,spotbugs}/main.html. Não quebram o build.
+checkstyle {
+	toolVersion = '12.1.2'
+	ignoreFailures = true
+	showViolations = false
+	config = resources.text.fromArchiveEntry(configurations.checkstyle.filter { it.name.startsWith('checkstyle-') }, 'sun_checks.xml')
+}
+pmd {
+	toolVersion = '7.19.0'
+	ignoreFailures = true
+	consoleOutput = false
+	ruleSetFiles = files()
+	ruleSets = ['rulesets/java/quickstart.xml']
+}
+spotbugs {
+	toolVersion = '4.9.8'
+	ignoreFailures = true
+}
+tasks.withType(com.github.spotbugs.snom.SpotBugsTask).configureEach {
+	reports { create('html') { required = true }; create('xml') { required = true } }
+}
+// Só o código de produção: as tarefas de análise dos testes ficam fora do "check".
+tasks.named('checkstyleTest') { enabled = false }
+tasks.named('pmdTest') { enabled = false }
+tasks.named('spotbugsTest') { enabled = false }
